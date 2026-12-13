@@ -601,6 +601,7 @@
         <button type="button" class="btn btn-primary" style="flex:0 0 auto; min-width:auto;" onclick="saveApiKey()">儲存並記憶金鑰</button>
         <button type="button" class="btn btn-secondary" onclick="clearApiKey()">清除</button>
       </div>
+      <div id="keyFeedbackMsg" style="margin-top:8px; font-size:0.9rem; font-weight:700; color:#0b4a9f;"></div>
 
       <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
         <span class="upload-icon">📄</span>
@@ -949,9 +950,11 @@
     function onApiKeyInput() {
       const val = getCleanApiKey();
       const pill = document.getElementById('keyStatus');
+      const fb = document.getElementById('keyFeedbackMsg');
       if (val.length > 10) {
         pill.className = 'api-status-pill';
-        pill.textContent = '✓ 已輸入 Gemini 金鑰（可按右側儲存或直接開始解析）';
+        pill.textContent = '✓ 已偵測到 Gemini 金鑰';
+        if (fb) { fb.style.color = '#047857'; fb.textContent = '已輸入金鑰（長度 ' + val.length + ' 字元），可直接按「開始智能解析與深藍標註」或點「儲存並記憶金鑰」。'; }
       } else {
         pill.className = 'api-status-pill unset';
         pill.textContent = '⚠ 尚未設定 Gemini API Key';
@@ -1014,12 +1017,13 @@
 
     function saveApiKey() {
       const val = getCleanApiKey();
-      if (!val) return alert('請先貼上或輸入您的 Gemini API Key');
+      const fb = document.getElementById('keyFeedbackMsg');
+      if (!val) { if (fb) { fb.style.color = '#b91c1c'; fb.textContent = '請先在輸入框貼上或輸入您的 Gemini API Key。'; } return; }
       try {
         localStorage.setItem('kstudio_gemini_key', val);
       } catch (e) {}
       updateKeyUI(true);
-      alert('已儲存並記憶 Gemini API Key！');
+      if (fb) { fb.style.color = '#047857'; fb.textContent = '✓ 已成功儲存並記憶金鑰（長度 ' + val.length + ' 字元），現在可直接上傳謄本解析。'; }
     }
 
     function clearApiKey() {
@@ -1028,6 +1032,8 @@
       } catch (e) {}
       document.getElementById('apiKeyInput').value = '';
       updateKeyUI(false);
+      const fb = document.getElementById('keyFeedbackMsg');
+      if (fb) { fb.style.color = '#b45309'; fb.textContent = '已清除輸入框與本機記憶的金鑰。'; }
     }
 
     const dropZone = document.getElementById('dropZone');
@@ -1103,6 +1109,8 @@
       const loader = document.getElementById('loadingIndicator');
       btn.disabled = true;
       loader.style.display = 'flex';
+      const fb = document.getElementById('keyFeedbackMsg');
+      if (fb) { fb.style.color = '#0b4a9f'; fb.textContent = '正在連線 Gemini 引擎解析檔案中...'; }
 
       try {
         const fileParts = await Promise.all(selectedFiles.map(fileToBase64));
@@ -1169,7 +1177,7 @@
   ]
 }`;
 
-        const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
+        const modelsToTry = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
         let data = null;
         let lastErr = '';
 
@@ -1215,8 +1223,7 @@
         renderReport(result);
       } catch (err) {
         console.error(err);
-        alert('解析發生錯誤：' + err.message + '
-請確認 API Key 是否正確，或檢查網路連線後重試。');
+        alert('解析發生錯誤：' + err.message + '（請確認 API Key 是否正確，或檢查網路連線後重試）');
       } finally {
         btn.disabled = false;
         loader.style.display = 'none';

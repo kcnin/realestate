@@ -343,6 +343,7 @@
       display: inline-block;
     }
 
+
     @media print {
       .no-print { display: none !important; }
       body { background: #fff; }
@@ -358,7 +359,7 @@
         <p>支援各類民間平台電傳 PDF、正規地政謄本、仲介手機截圖與建物測量成果圖一鍵解析</p>
       </div>
       <div style="font-size:0.82rem; background:rgba(255,255,255,0.15); padding:6px 12px; border-radius:20px;">
-        自動聯網核對最新 CPI 與土地稅法
+        內建 115 年最新 CPI 與土地稅法精算
       </div>
     </div>
 
@@ -539,13 +540,13 @@
         const fileParts = await Promise.all(selectedFiles.map(fileToBase64));
 
         const systemPrompt = `你是一位專精台灣不動產投資、地政謄本判讀、稅務精算與建物測量成果圖分析的資深代書與估價顧問。
-請仔細讀取使用者上傳的所有文件（可能包含土地電傳、建物電傳、正規地政謄本、手機截圖或建物測量成果圖／平面圖），並透過 Google 搜尋確認最新台灣主計總處消費者物價指數（CPI）與現行《土地稅法》第33條規定（含20/30/40年以上長期持有減徵公式）。
+請仔細讀取使用者上傳的所有文件（可能包含土地電傳、建物電傳、正規地政謄本、手機截圖或建物測量成果圖／平面圖），並嚴格依據現行台灣《土地稅法》第33條規定（含20/30/40年以上長期持有減徵公式）與台灣主計總處歷年消費者物價總指數（CPI）基準（以115年為基期100%換算之歷年代表指數參考：48年約1020%、55年約775%、60年約625%、62年約560%、63年約380%、65年約353%、68年約285%、70年約205%、72年約196%、74年09月為195.1%、75年約195%、78年約184%、80年約171%、83年約153%、84年09月為145.6%、85年約143%、88年約139%、90年約137%、93年約135%、95年約131%、97年約125%、100年約123%、102年約120%、104年約118.5%、106年約116.5%、108年約114%、110年約112%、111年約108.8%、112年01月107.3%、112年10月105.1%、113年約104%、114年約102.5%、115年約100.5%）進行精算。
 
 請執行以下計算與判讀：
 1. 面積換算：1平方公尺 = 0.3025坪（取小數點後三位），計算主建物、附屬建物（陽台/雨遮）、共有部分（公設比%）及總坪數；土地面積 × 權利範圍 = 持分平方公尺與坪數。
 2. 屋齡計算：依查詢日期或當前日期減去建築完成日期（換算至小數點後一位）。
 3. 銀行設定與取得總價回推：第一順位銀行最高限額抵押權設定金額 ÷ 1.2 = 推估實際貸款金額；再分別除以 0.8（8成）與 0.7（7成），推估屋主取得成交總價區間（萬元）。若為早期取得或無貸款則註明。
-4. 土地增值稅精算（依據最新《土地稅法》第33條與最新主計處CPI指數表）：
+4. 土地增值稅精算（依據最新《土地稅法》第33條與內建主計處CPI指數表）：
    - 找出當期公告現值、前次移轉現值與前次移轉年月。
    - 查詢該前次移轉年月對應最新基準的台灣地區消費者物價總指數（%）。
    - 調整後前次現值 b = 前次現值 × (CPI/100) × 持分面積。
@@ -585,27 +586,43 @@
   ]
 }`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              role: 'user',
-              parts: [
-                { text: systemPrompt },
-                ...fileParts
-              ]
-            }],
-            tools: [{ googleSearch: {} }],
-            generationConfig: {
-              temperature: 0.1
-            }
-          })
-        });
+        const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
+        let data = null;
+        let lastErr = '';
 
-        const data = await response.json();
-        if (data.error) {
-          throw new Error(data.error.message || 'API 呼叫失敗');
+        for (const modelName of modelsToTry) {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                role: 'user',
+                parts: [
+                  { text: systemPrompt },
+                  ...fileParts
+                ]
+              }],
+              generationConfig: {
+                temperature: 0.1
+              }
+            })
+          });
+
+          const resJson = await response.json();
+          if (!resJson.error) {
+            data = resJson;
+            break;
+          }
+          lastErr = resJson.error.message || 'API 呼叫失敗';
+          if (response.status === 429 || response.status === 404 || lastErr.includes('quota') || lastErr.includes('not found')) {
+            continue;
+          } else {
+            throw new Error(lastErr);
+          }
+        }
+
+        if (!data) {
+          throw new Error(lastErr + '（提示：請確認 Google AI Studio 中該專案的 Free Tier 每日請求額度尚未用盡，稍候 1 分鐘再試即可）');
         }
 
         let rawText = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';

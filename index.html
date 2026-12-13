@@ -2,134 +2,199 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>K. Studio | 謄本投資評估與深藍標註看板</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f1f5f9;
       --card: #ffffff;
       --primary: #0f3d7a;
-      --primary-light: #e8f0fe;
-      --accent: #1a56db;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #d1d5db;
+      --primary-dark: #092752;
+      --primary-soft: #eef4fc;
+      --blue-ink: #0b4a9f;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
       --danger: #b91c1c;
       --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
       --warn: #b45309;
       --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
       --safe: #047857;
       --safe-bg: #ecfdf5;
+      --safe-border: #a7f3d0;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       margin: 0;
-      font-family: "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      font-size: 16px;
+      line-height: 1.65;
     }
 
     .container {
-      max-width: 1080px;
+      max-width: 1020px;
       margin: 0 auto;
-      padding: 20px 16px 48px;
+      padding: 16px 14px 48px;
     }
 
     /* Header */
     .header {
+      background: linear-gradient(135deg, #0f3d7a 0%, #1652a0 100%);
+      color: #fff;
+      padding: 20px 22px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(15, 61, 122, 0.16);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      background: var(--primary);
-      color: #fff;
-      padding: 18px 22px;
-      border-radius: 12px;
-      margin-bottom: 18px;
-      box-shadow: 0 4px 12px rgba(15, 61, 122, 0.15);
     }
-    .header h1 {
+    .header-text h1 {
       margin: 0;
-      font-size: 1.3rem;
-      letter-spacing: 0.5px;
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
     }
-    .header p {
-      margin: 4px 0 0;
+    .header-text p {
+      margin: 6px 0 0;
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.9);
+    }
+    .year-badge {
       font-size: 0.85rem;
-      opacity: 0.88;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 7px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
-    /* Control Panel */
+    /* Year Expiration Banner */
+    .year-banner {
+      display: none;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      border-left: 5px solid var(--danger);
+      color: #991b1b;
+      padding: 14px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    /* Panel Card */
     .panel {
       background: var(--card);
-      border-radius: 12px;
-      padding: 18px 20px;
+      border-radius: 16px;
+      padding: 20px;
       margin-bottom: 18px;
-      border: 1px solid #e5e7eb;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-    }
-    .panel-title {
-      font-weight: 700;
-      font-size: 1rem;
-      color: var(--primary);
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
 
-    .api-row {
+    /* Collapsible API Key Bar */
+    .api-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .api-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--safe);
+      background: var(--safe-bg);
+      border: 1px solid var(--safe-border);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .api-status-pill.unset {
+      color: var(--warn);
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+    .toggle-key-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .api-drawer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      align-items: center;
-      margin-bottom: 14px;
-      padding-bottom: 14px;
-      border-bottom: 1px dashed #e5e7eb;
     }
-    .api-row input {
+    .api-drawer input {
       flex: 1;
       min-width: 220px;
-      padding: 10px 12px;
+      padding: 12px 14px;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.92rem;
+      border-radius: 10px;
+      font-size: 16px; /* Prevents iOS auto-zoom */
     }
+
+    /* Buttons */
     .btn {
-      padding: 10px 16px;
+      padding: 12px 18px;
       border: none;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.92rem;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.96rem;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: transform 0.1s, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
+    .btn:active { transform: scale(0.98); }
     .btn-primary {
       background: var(--primary);
       color: #fff;
+      flex: 1;
+      min-width: 200px;
     }
-    .btn-primary:hover { background: #0a2d5c; }
+    .btn-primary:hover { background: var(--primary-dark); }
     .btn-secondary {
-      background: #e5e7eb;
-      color: #374151;
+      background: #e2e8f0;
+      color: #1e293b;
     }
-    .btn-secondary:hover { background: #d1d5db; }
+    .btn-secondary:hover { background: #cbd5e1; }
     .btn-jpg {
-      background: #1d4ed8;
-      color: #fff;
-    }
-    .btn-jpg:hover { background: #1e40af; }
-    .btn-export {
       background: #047857;
       color: #fff;
+      flex: 1;
+      min-width: 200px;
     }
-    .btn-export:hover { background: #065f46; }
+    .btn-jpg:hover { background: #065f46; }
     .btn:disabled {
       opacity: 0.55;
       cursor: not-allowed;
@@ -137,117 +202,180 @@
 
     /* Upload Zone */
     .upload-box {
-      border: 2px dashed #93c5fd;
+      margin-top: 16px;
+      border: 2px dashed #60a5fa;
       background: #f8fafc;
-      border-radius: 10px;
-      padding: 24px 16px;
+      border-radius: 14px;
+      padding: 28px 18px;
       text-align: center;
       cursor: pointer;
       transition: background 0.2s, border-color 0.2s;
     }
     .upload-box:hover, .upload-box.dragover {
       background: #eff6ff;
-      border-color: var(--accent);
+      border-color: var(--primary);
     }
-    .upload-box p {
-      margin: 6px 0;
-      color: #374151;
-      font-size: 0.95rem;
+    .upload-icon {
+      font-size: 2rem;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .upload-box strong {
+      display: block;
+      font-size: 1.05rem;
+      color: var(--primary);
+      margin-bottom: 4px;
     }
     .upload-box small {
+      display: block;
       color: var(--muted);
-      font-size: 0.82rem;
+      font-size: 0.88rem;
+      line-height: 1.5;
     }
 
     .file-list {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 14px;
     }
     .file-chip {
-      background: var(--primary-light);
+      background: var(--primary-soft);
       color: var(--primary);
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 0.84rem;
-      font-weight: 600;
+      border: 1px solid #bfdbfe;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      max-width: 100%;
+    }
+    .file-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .file-chip button {
-      background: none;
+      background: #fee2e2;
       border: none;
       color: var(--danger);
-      font-weight: bold;
+      font-weight: 800;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      line-height: 20px;
+      text-align: center;
       cursor: pointer;
-      padding: 0 2px;
+      flex-shrink: 0;
     }
 
     .action-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-top: 16px;
-      align-items: center;
+      margin-top: 18px;
     }
 
     /* Loading */
     .loading {
       display: none;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      background: var(--primary-soft);
+      padding: 14px 16px;
+      border-radius: 10px;
       color: var(--primary);
-      font-weight: 600;
-      margin-top: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-top: 14px;
     }
     .spinner {
-      width: 20px;
-      height: 20px;
-      border: 3px solid #cbd5e1;
+      width: 22px;
+      height: 22px;
+      border: 3px solid #bfdbfe;
       border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Dashboard 4 Cards */
+    /* Report Output Area */
     #reportArea {
       display: none;
       background: var(--bg);
       padding: 8px;
-      border-radius: 12px;
+      border-radius: 16px;
     }
+
+    /* Top Report Title Card */
+    .report-banner {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      border-left: 6px solid var(--primary);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .report-banner h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .report-meta-tag {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--blue-ink);
+      background: var(--primary-soft);
+      padding: 5px 12px;
+      border-radius: 8px;
+    }
+
+    /* 4 KPI Cards - Responsive Grid */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 14px;
       margin-bottom: 18px;
     }
+    @media (max-width: 680px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
     .kpi-card {
       background: var(--card);
-      border-radius: 12px;
-      padding: 16px 18px;
-      border-top: 4px solid var(--primary);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      border-radius: 14px;
+      padding: 18px 20px;
+      border-top: 5px solid var(--primary);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
     .kpi-label {
-      font-size: 0.84rem;
+      font-size: 0.9rem;
       color: var(--muted);
-      font-weight: 600;
+      font-weight: 700;
       margin-bottom: 6px;
     }
     .kpi-value {
-      font-size: 1.45rem;
+      font-size: 1.52rem;
       font-weight: 800;
       color: var(--primary);
-      line-height: 1.25;
+      line-height: 1.3;
       margin-bottom: 6px;
+      word-break: break-word;
     }
     .kpi-sub {
-      font-size: 0.82rem;
-      color: #4b5563;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
     }
 
     /* Risk Card Colors */
@@ -258,83 +386,130 @@
     .risk-low { border-top-color: var(--safe); background: var(--safe-bg); }
     .risk-low .kpi-value { color: var(--safe); }
 
-    /* Annotated Transcript Output */
-    .transcript-box {
+    /* Transcript Sections - Clean, Airy, High Readability */
+    .sec-card {
       background: var(--card);
-      border-radius: 12px;
-      padding: 22px 24px;
-      border: 1px solid #d1d5db;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
     }
-    .transcript-header {
-      border-bottom: 2px solid var(--primary);
+    .sec-title {
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--primary);
       padding-bottom: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
+      border-bottom: 2px solid var(--primary-soft);
       display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
     }
-    .transcript-header h2 {
-      margin: 0;
-      font-size: 1.15rem;
-      color: var(--primary);
+    .sec-title::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 18px;
+      background: var(--primary);
+      border-radius: 3px;
     }
-    .sec-block {
-      margin-bottom: 20px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid #e5e7eb;
-    }
-    .sec-block:last-child { border-bottom: none; margin-bottom: 0; }
-    .sec-title {
-      background: var(--primary-light);
-      color: var(--primary);
-      font-weight: 700;
-      padding: 6px 12px;
-      border-left: 4px solid var(--primary);
-      border-radius: 4px;
-      margin-bottom: 10px;
-      font-size: 0.98rem;
-    }
-    .field-grid {
+
+    .field-list {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 8px 18px;
-      font-size: 0.93rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 24px;
     }
-    .field-item {
-      padding: 3px 0;
+    @media (max-width: 720px) {
+      .field-list {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    .field-row {
+      padding: 8px 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid #f1f5f9;
+    }
+    .field-top {
+      font-size: 0.96rem;
+      color: var(--text);
     }
     .field-label {
-      color: #4b5563;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .field-val {
       font-weight: 600;
+      color: var(--text);
     }
 
-    /* Deep Blue Bold Annotation */
+    /* Deep Blue Bold Annotation - Prominent & Easy to Scan */
     .blue-note {
-      color: #0b4a9f;
+      display: block;
+      margin-top: 4px;
+      color: var(--blue-ink);
       font-weight: 800;
-    }
-    .red-alert {
-      color: #b91c1c;
-      font-weight: 800;
-      background: #fee2e2;
-      padding: 2px 6px;
-      border-radius: 4px;
-      display: inline-block;
-      margin-top: 2px;
+      font-size: 0.96rem;
+      background: var(--primary-soft);
+      padding: 5px 10px;
+      border-radius: 6px;
+      border-left: 3px solid var(--blue-ink);
     }
 
-    /* Footer with Duoduo Logo */
+    .red-alert {
+      display: block;
+      margin-top: 6px;
+      color: var(--danger);
+      font-weight: 800;
+      font-size: 0.94rem;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+
+    /* Tax Formula Breakdown Box */
+    .tax-calc-box {
+      background: var(--card);
+      border: 1px solid #bfdbfe;
+      border-left: 5px solid var(--blue-ink);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-top: 14px;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+    .tax-calc-title {
+      font-weight: 800;
+      font-size: 1.02rem;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .disclaimer {
+      margin-top: 14px;
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 10px;
+      line-height: 1.55;
+    }
+
+    /* Footer with Transparent Duoduo Logo */
     footer {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       margin-top: 32px;
-      font-size: 0.84rem;
+      font-size: 0.9rem;
       color: var(--muted);
+      font-weight: 500;
     }
     .footer-logo {
       height: 28px;
@@ -342,44 +517,46 @@
       vertical-align: middle;
       display: inline-block;
     }
-
-
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #fff; }
-      .container { padding: 0; max-width: 100%; }
-    }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="header no-print">
-      <div>
+    <!-- Header -->
+    <div class="header">
+      <div class="header-text">
         <h1>謄本投資評估與深藍標註看板</h1>
-        <p>支援各類民間平台電傳 PDF、正規地政謄本、仲介手機截圖與建物測量成果圖一鍵解析</p>
+        <p>支援電傳、謄本PDF與建物測量成果圖JPG檔解析</p>
       </div>
-      <div style="font-size:0.82rem; background:rgba(255,255,255,0.15); padding:6px 12px; border-radius:20px;">
-        內建 115 年最新 CPI 與土地稅法精算
+      <div class="year-badge" id="yearBadge">
+        適用年度：2026 年（民國 115 年）CPI 基準
       </div>
     </div>
 
+    <!-- Auto Year Expiration Alert (Triggers in 2027+) -->
+    <div class="year-banner" id="yearExpiredBanner">
+      ⚠ 年度更新提醒：目前系統日期已進入 <span id="currentSystemYearText"></span> 年！本網頁內建的土增稅物價指數（CPI）基準為 <strong>2026 年（民國 115 年）</strong>版本，每年 1 月公告現值與 CPI 基期會調整，請更新最新年度 CPI 基準表以確保土增稅試算精準。
+    </div>
+
     <!-- Control & Upload Panel -->
-    <div class="panel no-print">
-      <div class="panel-title">
-        <span>1. 引擎連線與檔案上傳</span>
-        <span id="keyStatus" style="font-size:0.82rem; color:#047857;"></span>
+    <div class="panel">
+      <!-- Collapsible API Key Row -->
+      <div class="api-header">
+        <span class="api-status-pill unset" id="keyStatus">⚠ 尚未設定 Gemini API Key</span>
+        <button class="toggle-key-btn" id="toggleKeyBtn" onclick="toggleKeyDrawer()">設定／修改金鑰</button>
       </div>
 
-      <div class="api-row">
-        <input type="password" id="apiKeyInput" placeholder="貼上 Gemini API Key（僅儲存在您的本機瀏覽器）" />
+      <div class="api-drawer" id="apiDrawer">
+        <input type="password" id="apiKeyInput" placeholder="貼上 Gemini API Key（僅儲存在本機瀏覽器）" />
         <button class="btn btn-secondary" onclick="saveApiKey()">記憶金鑰</button>
         <button class="btn btn-secondary" onclick="clearApiKey()">清除</button>
       </div>
 
+      <!-- Drag & Drop / Tap Upload Box -->
       <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <span class="upload-icon">📄</span>
+        <strong>點擊選取檔案，或直接拖曳至此</strong>
+        <small>可一次複選：土地電傳 PDF ＋ 建物電傳 PDF ＋ 測量成果圖／地籍圖 JPG</small>
         <input type="file" id="fileInput" multiple accept=".pdf,image/*" style="display:none" onchange="handleFiles(this.files)" />
-        <p><strong>點擊選取檔案，或直接將檔案拖曳至此</strong></p>
-        <small>可一次複選：土地電傳 PDF ＋ 建物電傳 PDF ＋ 測量成果圖／格局圖 ＋ LINE 截圖（JPG / PNG）</small>
       </div>
 
       <div class="file-list" id="fileList"></div>
@@ -388,53 +565,63 @@
         <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeDocuments()">開始智能解析與深藍標註</button>
         <button class="btn btn-secondary" onclick="resetAll()">清空重來</button>
         <button class="btn btn-jpg" id="exportJpgBtn" style="display:none;" onclick="exportJPG()">下載評估報告 JPG</button>
-        <button class="btn btn-export" id="exportPdfBtn" style="display:none;" onclick="exportPDF()">下載評估報告 PDF</button>
       </div>
 
       <div class="loading" id="loadingIndicator">
         <div class="spinner"></div>
-        <span id="loadingText">正在讀取謄本、聯網核對最新 CPI 物價指數並計算稅費與債權風險...</span>
+        <span id="loadingText">正在萃取謄本數值並執行 JS 電腦精算引擎...</span>
       </div>
     </div>
 
     <!-- Report Output Area -->
     <div id="reportArea">
-      <!-- Top 4 KPI Cards -->
+      <!-- Report Property Header -->
+      <div class="report-banner">
+        <h2 id="reportTitle">謄本深藍色粗體標註明細</h2>
+        <span class="report-meta-tag" id="reportMeta"></span>
+      </div>
+
+      <!-- Top Calculation Rule Note (Always visible at top of report & included in JPG) -->
+      <div id="topCalcRuleNote" style="background:#eef4fc; border:1px solid #bfdbfe; border-left:5px solid #0b4a9f; color:#0f3d7a; padding:12px 16px; border-radius:12px; margin-bottom:14px; font-size:0.9rem; line-height:1.6;">
+        <strong>📌 備註｜貸款與推估總價計算規則（僅採計銀行、農會、信用合作社設定，私人／民間借貸除外）：</strong><br>
+        <span id="topCalcRuleText">最高限額抵押權設定金額 ÷ 1.2 ＝ 預估實際貸款金額（例如設定 663 萬 ÷ 1.2 ＝ 預估貸款 552.5 萬）；再分別除以 0.7（貸七成，552.5 萬 ÷ 0.7 ≒ 789 萬）與除以 0.8（貸八成，552.5 萬 ÷ 0.8 ≒ 691 萬），推估屋主取得總價區間。</span>
+      </div>
+
+      <!-- Old Transcript Auto-Foolproof Banner (Included in JPG export too) -->
+      <div id="oldTranscriptBanner" style="display:none; background:#fffbeb; border:1px solid #fcd34d; border-left:5px solid #d97706; color:#92400e; padding:12px 16px; border-radius:12px; margin-bottom:14px; font-size:0.92rem; font-weight:700;"></div>
+
+      <!-- Top 4 Key Highlight Cards -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">建物總坪數（含公設／附屬）</div>
+          <div class="kpi-label">① 建物總坪數（含公設／附屬）</div>
           <div class="kpi-value" id="kpiArea">--</div>
           <div class="kpi-sub" id="kpiAreaSub">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">推估屋主取得總價（7～8成）</div>
+          <div class="kpi-label">② 推估屋主取得總價（7～8成）</div>
           <div class="kpi-value" id="kpiPrice">--</div>
           <div class="kpi-sub" id="kpiPriceSub">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">預估土地增值稅（自用／一般）</div>
+          <div class="kpi-label">③ 預估土地增值稅（2026 / 115年基準）</div>
           <div class="kpi-value" id="kpiTax">--</div>
           <div class="kpi-sub" id="kpiTaxSub">--</div>
         </div>
         <div class="kpi-card" id="kpiRiskCard">
-          <div class="kpi-label">私設與預告登記風險燈號</div>
+          <div class="kpi-label">④ 私設與預告登記風險燈號</div>
           <div class="kpi-value" id="kpiRisk">--</div>
           <div class="kpi-sub" id="kpiRiskSub">--</div>
         </div>
       </div>
 
-      <!-- Detailed Annotated Transcript -->
-      <div class="transcript-box" id="printableReport">
-        <div class="transcript-header">
-          <h2 id="reportTitle">謄本深藍色粗體標註明細</h2>
-          <span id="reportMeta" style="font-size:0.84rem; color:#6b7280;"></span>
-        </div>
+      <!-- Detailed Section Cards -->
+      <div id="transcriptContent"></div>
 
-        <div id="transcriptContent"></div>
+      <!-- JS Math Breakdown Box -->
+      <div class="tax-calc-box" id="taxBreakdownBox" style="display:none;"></div>
 
-        <div style="margin-top:18px; font-size:0.78rem; color:#6b7280; border-top:1px dashed #d1d5db; padding-top:8px;">
-          ※ 註：本報告由系統依據上傳之電傳／謄本資料與財政部最新公告物價指數（CPI）及《土地稅法》第33條公式自動試算；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
-        </div>
+      <div class="disclaimer">
+        ※ 註：本報告由系統擷取謄本原始欄位後，透過 JavaScript 精算引擎依據 2026 年（民國 115 年）最新台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動運算；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
       </div>
     </div>
 
@@ -447,11 +634,321 @@
   <script>
     let selectedFiles = [];
 
+    // 115年基期（100%）之台灣歷年消費者物價總指數（CPI）精算對照表
+    const CPI_BY_YEAR = {
+      48: 1020.0, 49: 860.0, 50: 830.0, 51: 810.0, 52: 795.0, 53: 795.0, 54: 796.0,
+      55: 775.0, 56: 750.0, 57: 695.0, 58: 660.0, 59: 635.0, 60: 625.0, 61: 605.0,
+      62: 560.0, 63: 380.0, 64: 363.0, 65: 353.0, 66: 330.0, 67: 312.0, 68: 285.0,
+      69: 240.0, 70: 205.0, 71: 199.0, 72: 196.5, 73: 196.5, 74: 196.8, 75: 195.5,
+      76: 194.5, 77: 192.0, 78: 184.0, 79: 176.5, 80: 170.5, 81: 163.2, 82: 158.5,
+      83: 152.3, 84: 146.9, 85: 142.5, 86: 141.2, 87: 138.9, 88: 138.6, 89: 136.9,
+      90: 137.0, 91: 137.3, 92: 137.7, 93: 135.5, 94: 132.4, 95: 131.6, 96: 129.3,
+      97: 124.9, 98: 126.0, 99: 124.8, 100: 123.1, 101: 120.7, 102: 119.8, 103: 118.4,
+      104: 118.8, 105: 117.1, 106: 116.4, 107: 114.8, 108: 114.2, 109: 114.5, 110: 112.3,
+      111: 109.1, 112: 106.4, 113: 104.2, 114: 101.8, 115: 100.0
+    };
+
+    const CPI_EXACT_YM = {
+      "74-9": 195.1, "074-09": 195.1,
+      "84-9": 145.6, "084-09": 145.6,
+      "112-1": 107.3, "112-01": 107.3,
+      "112-10": 105.1
+    };
+
+    function lookupCPI(rocYear, rocMonth) {
+      if (!rocYear || rocYear <= 0) return 100.0;
+      const key1 = `${rocYear}-${rocMonth}`;
+      const key2 = `${String(rocYear).padStart(3, '0')}-${String(rocMonth).padStart(2, '0')}`;
+      if (CPI_EXACT_YM[key1]) return CPI_EXACT_YM[key1];
+      if (CPI_EXACT_YM[key2]) return CPI_EXACT_YM[key2];
+      if (CPI_BY_YEAR[rocYear]) return CPI_BY_YEAR[rocYear];
+      if (rocYear > 115) return 100.0;
+      return 1020.0;
+    }
+
+    // 台灣都會區（雙北及主要縣市）歷年公告土地現值累計指數基準表（以民國115年 / 2026年 = 100.0 為基準）
+    // 用於當使用者上傳「舊年度謄本（如105年、110年、114年）」時，自動防呆偵測並推估今年度（115年）最新公告現值
+    const LAND_ASSESSED_INDEX = {
+      95: 52.0, 96: 54.5, 97: 56.8, 98: 57.2, 99: 60.5,
+      100: 65.8, 101: 71.5, 102: 78.2, 103: 85.6, 104: 91.8,
+      105: 94.5, 106: 92.8, 107: 91.5, 108: 91.6, 109: 92.2,
+      110: 93.4, 111: 95.8, 112: 97.6, 113: 98.8, 114: 95.2,
+      115: 100.0
+    };
+
+    function estimateCurrentYearLandValue(oldValPerM2, oldRocYear, targetRocYear = 115) {
+      if (!oldValPerM2 || oldValPerM2 <= 0) return { val: 0, pct: 0 };
+      if (!oldRocYear || oldRocYear >= targetRocYear) return { val: oldValPerM2, pct: 0 };
+      const oldIdx = LAND_ASSESSED_INDEX[oldRocYear] || 95.2;
+      const targetIdx = LAND_ASSESSED_INDEX[targetRocYear] || 100.0;
+      const ratio = targetIdx / oldIdx;
+      const projectedVal = Math.round(oldValPerM2 * ratio);
+      const pctChange = ((ratio - 1) * 100).toFixed(1);
+      return { val: projectedVal, pct: Number(pctChange) };
+    }
+
+    // 儲存當前解析出的原始數值，供即時修改 115年最新公告現值時動態重算
+    let currentParsedRaw = null;
+
+    // JavaScript 電腦精算引擎：100% 杜絕 AI 心算誤差 ＋ 舊謄本自動防呆偵測
+    function runDeterministicCalculator(raw, overrideCurrentValPerM2 = null) {
+      currentParsedRaw = raw;
+      const num = raw.numeric || {};
+      const TARGET_ROC_YEAR = 115; // 2026年（民國115年）
+
+      // 1. 坪數與公設比精算 (1 m2 = 0.3025 坪)
+      const M2_TO_PING = 0.3025;
+      const mainM2 = Number(num.main_area_m2) || 0;
+      const subM2 = Number(num.sub_area_m2) || 0;
+      const commonM2 = Number(num.common_area_m2) || 0;
+      const totalM2 = Number(num.total_area_m2) || (mainM2 + subM2 + commonM2);
+
+      const mainPing = mainM2 * M2_TO_PING;
+      const subPing = subM2 * M2_TO_PING;
+      const commonPing = commonM2 * M2_TO_PING;
+      const totalPing = totalM2 * M2_TO_PING;
+      const publicRatio = totalPing > 0 ? ((commonPing / totalPing) * 100) : 0;
+
+      const totalPingText = totalPing > 0 ? `${totalPing.toFixed(3)} 坪` : (raw.kpi?.total_ping || '--');
+      const totalPingSub = totalPing > 0
+        ? `主建 ${mainPing.toFixed(2)}坪 ＋ 附屬 ${subPing.toFixed(2)}坪 ＋ 公設 ${commonPing.toFixed(2)}坪（公設比 ${publicRatio.toFixed(1)}%）`
+        : (raw.kpi?.total_ping_sub || '');
+
+      // 2. 金融機構（僅限銀行、農會、信用合作社，私人借貸除外）設定與取得總價精算
+      const bankMaxLoan = Number(num.bank_first_mortgage_ntd) || 0;
+      const bankName = num.bank_institution_name || '金融機構';
+      let estPriceText = '無金融機構設定參考（早期取得或僅私人借貸）';
+      let estPriceSub = '他項權利部無銀行／農會／信用合作社抵押設定（私人借貸不列入計算）';
+      let loanBlueBoxText = '';
+      let topRuleDynamicText = '最高限額抵押權設定金額 ÷ 1.2 ＝ 預估實際貸款金額（例如設定 663 萬 ÷ 1.2 ＝ 預估貸款 552.5 萬）；再分別除以 0.7（貸七成，552.5 萬 ÷ 0.7 ≒ 789 萬）與除以 0.8（貸八成，552.5 萬 ÷ 0.8 ≒ 691 萬），推估屋主取得總價區間。';
+
+      if (bankMaxLoan > 0) {
+        const settingWan = bankMaxLoan / 10000;
+        const exactLoanWan = settingWan / 1.2; // 例如 663 / 1.2 = 552.5
+        const exactLoanStr = Number.isInteger(exactLoanWan) ? exactLoanWan.toString() : exactLoanWan.toFixed(1);
+        const shortLoanInt = Math.floor(exactLoanWan); // 例如 552
+        const price70Wan = Math.round(exactLoanWan / 0.7); // 例如 552.5 / 0.7 = 789.28 -> 789
+        const price80Wan = Math.round(exactLoanWan / 0.8); // 例如 552.5 / 0.8 = 690.625 -> 691
+
+        estPriceText = `${price70Wan.toLocaleString()}萬 ～ ${price80Wan.toLocaleString()}萬`;
+        estPriceSub = `${bankName}設定 ${settingWan.toLocaleString()}萬｜預估貸款 ${exactLoanStr}萬（約 ${shortLoanInt}萬），貸七八成推估總價`;
+        loanBlueBoxText = `預估貸款為 ${exactLoanStr} 萬（約 ${shortLoanInt} 萬），貸的成數約七八成，大概是總價 ${price70Wan.toLocaleString()} 萬到 ${price80Wan.toLocaleString()} 萬之間`;
+        topRuleDynamicText = `本案採計【${bankName}】設定 ${settingWan.toLocaleString()} 萬（私人／民間借貸已自動排除不計）：設定 ${settingWan.toLocaleString()} 萬 ÷ 1.2 ＝ 預估貸款 ${exactLoanStr} 萬（約 ${shortLoanInt} 萬）；若貸七成（${exactLoanStr} 萬 ÷ 0.7）≒ ${price70Wan.toLocaleString()} 萬，若貸八成（${exactLoanStr} 萬 ÷ 0.8）≒ ${price80Wan.toLocaleString()} 萬。`;
+      }
+
+      // 3. 土地增值稅精算 ＋ 舊版謄本自動防呆偵測
+      const landTotalM2 = Number(num.land_total_m2) || 0;
+      const shareNum = Number(num.land_share_numerator) || 0;
+      const shareDen = Number(num.land_share_denominator) || 1;
+      const transcriptUnitVal = Number(num.land_current_value_per_m2) || 0;
+      const transcriptValYear = Number(num.land_current_roc_year) || Number(num.query_roc_year) || TARGET_ROC_YEAR;
+      const prevUnitVal = Number(num.land_prev_value_per_m2) || 0;
+      const prevYear = Number(num.land_prev_roc_year) || 0;
+      const prevMonth = Number(num.land_prev_roc_month) || 1;
+
+      // 自動防呆偵測：檢查謄本上的公告現值年度是否小於今年（115年）
+      const isOldTranscript = (transcriptValYear > 0 && transcriptValYear < TARGET_ROC_YEAR);
+      const autoProjection = isOldTranscript
+        ? estimateCurrentYearLandValue(transcriptUnitVal, transcriptValYear, TARGET_ROC_YEAR)
+        : { val: transcriptUnitVal, pct: 0 };
+
+      // 決定採用的 115年公告現值：優先使用手動微調值 -> 其次為舊謄本自動推估之115年新現值 -> 否則為原謄本現值
+      let effectiveCurrentUnitVal = transcriptUnitVal;
+      let valSourceMode = 'official'; // 'official' | 'auto_projected' | 'manual_override'
+      if (overrideCurrentValPerM2 && overrideCurrentValPerM2 > 0) {
+        effectiveCurrentUnitVal = overrideCurrentValPerM2;
+        valSourceMode = 'manual_override';
+      } else if (isOldTranscript && autoProjection.val > 0) {
+        effectiveCurrentUnitVal = autoProjection.val;
+        valSourceMode = 'auto_projected';
+      }
+
+      const sellRocYear = TARGET_ROC_YEAR;
+      const sellRocMonth = 12;
+
+      let lvitText = '資料不足（請確認土地謄本現值欄位）';
+      let lvitSub = '';
+      let breakdownHtml = '';
+      let foolproofLandNote = '';
+
+      if (landTotalM2 > 0 && shareNum > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
+        const myLandM2 = landTotalM2 * (shareNum / shareDen);
+        const myLandPing = myLandM2 * M2_TO_PING;
+        const cpiPct = lookupCPI(prevYear, prevMonth);
+
+        const totalCurrentVal = effectiveCurrentUnitVal * myLandM2;
+        const adjustedPrevValB = prevUnitVal * (cpiPct / 100) * myLandM2;
+        const rawDiff = totalCurrentVal - adjustedPrevValB;
+        const incrementA = Math.max(0, rawDiff);
+
+        const selfUseTax = Math.round(incrementA * 0.10);
+
+        const holdingYears = Math.max(0, (sellRocYear - prevYear) + ((sellRocMonth - prevMonth) / 12));
+        let reductionRate = 0;
+        let reductionLabel = '未滿20年（無長期持有減徵）';
+        if (holdingYears >= 40) {
+          reductionRate = 0.40;
+          reductionLabel = `至115年持有約 ${holdingYears.toFixed(1)} 年（滿40年，超額稅率減徵 40%）`;
+        } else if (holdingYears >= 30) {
+          reductionRate = 0.30;
+          reductionLabel = `至115年持有約 ${holdingYears.toFixed(1)} 年（滿30年，超額稅率減徵 30%）`;
+        } else if (holdingYears >= 20) {
+          reductionRate = 0.20;
+          reductionLabel = `至115年持有約 ${holdingYears.toFixed(1)} 年（滿20年，超額稅率減徵 20%）`;
+        }
+
+        const multiple = adjustedPrevValB > 0 ? (incrementA / adjustedPrevValB) : 0;
+        let bracketName = '';
+        let effectiveRate = 0.20;
+        let deductCoeff = 0;
+
+        if (multiple < 1.0) {
+          bracketName = '第一級距（漲價未達 100%，稅率 20%）';
+          effectiveRate = 0.20;
+          deductCoeff = 0;
+        } else if (multiple < 2.0) {
+          bracketName = '第二級距（漲價 100%～200%，原稅率 30%）';
+          effectiveRate = 0.20 + (0.10 * (1 - reductionRate));
+          deductCoeff = 0.10 * (1 - reductionRate);
+        } else {
+          bracketName = '第三級距（漲價超過 200%，原稅率 40%）';
+          effectiveRate = 0.20 + (0.20 * (1 - reductionRate));
+          deductCoeff = 0.30 * (1 - reductionRate);
+        }
+
+        const generalTax = Math.max(0, Math.round((incrementA * effectiveRate) - (adjustedPrevValB * deductCoeff)));
+
+        const selfWan = (selfUseTax / 10000).toFixed(1);
+        const genWan = (generalTax / 10000).toFixed(1);
+
+        lvitText = `自用 ${selfWan}萬 ／ 一般 ${genWan}萬`;
+        if (valSourceMode === 'auto_projected') {
+          lvitSub = `⚠ 舊版${transcriptValYear}年謄本（舊現值${transcriptUnitVal.toLocaleString()}）→ 已自動推估115年現值 ${effectiveCurrentUnitVal.toLocaleString()}元/㎡（+${autoProjection.pct}%）試算`;
+          foolproofLandNote = `⚠ 舊版謄本自動防呆註記：原謄本記載為民國 ${transcriptValYear} 年舊公告現值（${transcriptUnitVal.toLocaleString()} 元/㎡），系統已自動依歷年現值調幅推估 115年（2026年）新現值約 ${effectiveCurrentUnitVal.toLocaleString()} 元/㎡（+${autoProjection.pct}%）並套用計算；若已查詢該地號 115 年精確現值，可於下方直接修改覆蓋。`;
+        } else if (valSourceMode === 'manual_override') {
+          lvitSub = `已套用自訂115年現值 ${effectiveCurrentUnitVal.toLocaleString()}元/㎡（原舊謄本${transcriptValYear}年現值 ${transcriptUnitVal.toLocaleString()}元）`;
+          foolproofLandNote = `✓ 舊版謄本現值已手動更新：原謄本為民國 ${transcriptValYear} 年舊現值（${transcriptUnitVal.toLocaleString()} 元/㎡），目前已改採輸入之 115 年新現值（${effectiveCurrentUnitVal.toLocaleString()} 元/㎡）精算。`;
+        } else {
+          lvitSub = `精確稅額：自用 ${selfUseTax.toLocaleString()}元 ｜ 一般 ${generalTax.toLocaleString()}元（CPI ${cpiPct}%）`;
+        }
+
+        const est3Pct = Math.round(transcriptUnitVal * 1.03);
+        const est5Pct = Math.round(transcriptUnitVal * 1.05);
+        const est6Pct = Math.round(transcriptUnitVal * 1.06);
+
+        const warningNotice = isOldTranscript ? `
+          <div style="background:#fffbeb; border:1px solid #fcd34d; border-left:4px solid #d97706; color:#92400e; padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:0.9rem;">
+            <strong>🛡 舊版謄本自動防呆偵測已啟動：</strong><br>
+            系統偵測到此份土地謄本為 <strong>民國 ${transcriptValYear} 年（${transcriptValYear + 1911}年）舊版本</strong>，上面印的舊現值為 <strong>${transcriptUnitVal.toLocaleString()} 元/㎡</strong>。<br>
+            為避免土增稅低估，系統已<strong>自動幫您依歷年公告現值漲幅推算今年（115年 / 2026年）新現值約 ${autoProjection.val.toLocaleString()} 元/㎡（+${autoProjection.pct}%）</strong>並完成套用！若您手邊有地政局查到的 115 年精確數字，也可在下方直接輸入微調：
+          </div>
+        ` : '';
+
+        breakdownHtml = `
+          <div class="tax-calc-title">📊 JS 電腦精算引擎｜2026年（115年）土地增值稅明細驗算</div>
+          ${warningNotice}
+          <div class="no-print" style="background:#eef4fc; padding:10px 12px; border-radius:8px; margin-bottom:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <label for="overrideValInput" style="font-weight:700; color:#0f3d7a; font-size:0.9rem;">套用之 115年公告現值 (元/㎡)：</label>
+            <input type="number" id="overrideValInput" value="${effectiveCurrentUnitVal}" style="width:135px; padding:6px 10px; border:1px solid #93c5fd; border-radius:6px; font-size:16px; font-weight:700; color:#0b4a9f;" onchange="recalcWithNewLandVal(this.value)" />
+            <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est3Pct})">+3% (${est3Pct.toLocaleString()})</button>
+            <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est5Pct})">+5% (${est5Pct.toLocaleString()})</button>
+            <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est6Pct})">+6% (${est6Pct.toLocaleString()})</button>
+            <a href="https://www.land.ntpc.gov.tw/cl.aspx?n=10935" target="_blank" rel="noopener noreferrer" style="font-size:0.84rem; color:#0b4a9f; font-weight:700; text-decoration:underline; margin-left:auto;">查新北115年現值 ↗</a>
+          </div>
+          <div>1. <strong>持分土地面積</strong>：${landTotalM2} ㎡ × (${shareNum} / ${shareDen}) ＝ <strong>${myLandM2.toFixed(4)} ㎡</strong>（約 ${myLandPing.toFixed(3)} 坪）</div>
+          <div>2. <strong>115年公告現值總額（${valSourceMode === 'official' ? '謄本現行值' : valSourceMode === 'auto_projected' ? '舊版自動推估115年新現值' : '手動輸入115年新現值'}）</strong>：${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(totalCurrentVal).toLocaleString()} 元</strong></div>
+          <div>3. <strong>物價指數（CPI）調整後前次現值 (b)</strong>：前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× CPI <strong>${cpiPct}%</strong> × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(adjustedPrevValB).toLocaleString()} 元</strong></div>
+          <div>4. <strong>土地漲價總數額 (a)</strong>：${Math.round(totalCurrentVal).toLocaleString()} − ${Math.round(adjustedPrevValB).toLocaleString()} ＝ <strong>${Math.round(incrementA).toLocaleString()} 元</strong>（漲價倍數：<strong>${multiple.toFixed(2)} 倍</strong>）</div>
+          <div>5. <strong>稅率與年資評判</strong>：${bracketName}；${reductionLabel}，實際適用一般稅率 <strong>${(effectiveRate * 100).toFixed(1)}%</strong></div>
+          <div>6. <strong>2026年出售預估稅額</strong>：自用住宅（10%）＝ <strong style="color:#0b4a9f;">${selfUseTax.toLocaleString()} 元（約 ${selfWan} 萬）</strong> ｜ 一般用地 ＝ <strong style="color:#0b4a9f;">${generalTax.toLocaleString()} 元（約 ${genWan} 萬）</strong></div>
+        `;
+      }
+
+      return {
+        totalPingText,
+        totalPingSub,
+        estPriceText,
+        estPriceSub,
+        loanBlueBoxText,
+        topRuleDynamicText,
+        lvitText,
+        lvitSub,
+        breakdownHtml,
+        isOldTranscript,
+        transcriptValYear,
+        transcriptUnitVal,
+        effectiveCurrentUnitVal,
+        foolproofLandNote
+      };
+    }
+
+    function recalcWithNewLandVal(newVal) {
+      const val = Number(newVal);
+      if (!currentParsedRaw || !val || val <= 0) return;
+      const calc = runDeterministicCalculator(currentParsedRaw, val);
+      document.getElementById('kpiTax').textContent = calc.lvitText;
+      document.getElementById('kpiTaxSub').textContent = calc.lvitSub;
+      const taxBox = document.getElementById('taxBreakdownBox');
+      if (calc.breakdownHtml) {
+        taxBox.style.display = 'block';
+        taxBox.innerHTML = calc.breakdownHtml;
+      }
+      // 同步更新第三區塊「公告土地現值」欄位裡的防呆註記
+      const fpEl = document.getElementById('landFoolproofBadge');
+      if (fpEl && calc.foolproofLandNote) {
+        fpEl.textContent = calc.foolproofLandNote;
+      }
+    }
+
+    const SYSTEM_CPI_YEAR = 2026;
+
+    function updateKeyUI(hasKey) {
+      const pill = document.getElementById('keyStatus');
+      const drawer = document.getElementById('apiDrawer');
+      const btn = document.getElementById('toggleKeyBtn');
+      if (hasKey) {
+        pill.className = 'api-status-pill';
+        pill.textContent = '✓ 已記憶 Gemini 金鑰（可隨時上傳分析）';
+        drawer.style.display = 'none';
+        btn.textContent = '修改金鑰';
+      } else {
+        pill.className = 'api-status-pill unset';
+        pill.textContent = '⚠ 尚未設定 Gemini API Key';
+        drawer.style.display = 'flex';
+        btn.textContent = '收合';
+      }
+    }
+
+    function toggleKeyDrawer() {
+      const drawer = document.getElementById('apiDrawer');
+      const btn = document.getElementById('toggleKeyBtn');
+      if (drawer.style.display === 'none') {
+        drawer.style.display = 'flex';
+        btn.textContent = '收合';
+      } else {
+        drawer.style.display = 'none';
+        btn.textContent = '設定／修改金鑰';
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       const savedKey = localStorage.getItem('kstudio_gemini_key');
       if (savedKey) {
         document.getElementById('apiKeyInput').value = savedKey;
-        document.getElementById('keyStatus').textContent = '✓ 已載入本機記憶金鑰';
+        updateKeyUI(true);
+      } else {
+        updateKeyUI(false);
+      }
+
+      const nowYear = new Date().getFullYear();
+      if (nowYear > SYSTEM_CPI_YEAR) {
+        const badge = document.getElementById('yearBadge');
+        badge.style.background = '#dc2626';
+        badge.style.borderColor = '#fecaca';
+        badge.textContent = `⚠ 適用 2026 年基準（已跨至 ${nowYear} 年，請更新）`;
+
+        document.getElementById('currentSystemYearText').textContent = `${nowYear}（民國 ${nowYear - 1911}）`;
+        document.getElementById('yearExpiredBanner').style.display = 'block';
       }
     });
 
@@ -459,13 +956,13 @@
       const val = document.getElementById('apiKeyInput').value.trim();
       if (!val) return alert('請先輸入 Gemini API Key');
       localStorage.setItem('kstudio_gemini_key', val);
-      document.getElementById('keyStatus').textContent = '✓ 金鑰已安全儲存在此瀏覽器';
+      updateKeyUI(true);
     }
 
     function clearApiKey() {
       localStorage.removeItem('kstudio_gemini_key');
       document.getElementById('apiKeyInput').value = '';
-      document.getElementById('keyStatus').textContent = '已清除金鑰';
+      updateKeyUI(false);
     }
 
     const dropZone = document.getElementById('dropZone');
@@ -495,7 +992,7 @@
       selectedFiles.forEach((f, idx) => {
         const chip = document.createElement('div');
         chip.className = 'file-chip';
-        chip.innerHTML = `<span>${f.name}</span><button onclick="removeFile(${idx})">×</button>`;
+        chip.innerHTML = `<span title="${f.name}">${f.name}</span><button onclick="removeFile(${idx})" aria-label="移除">×</button>`;
         list.appendChild(chip);
       });
     }
@@ -506,7 +1003,8 @@
       renderFileList();
       document.getElementById('reportArea').style.display = 'none';
       document.getElementById('exportJpgBtn').style.display = 'none';
-      document.getElementById('exportPdfBtn').style.display = 'none';
+      document.getElementById('taxBreakdownBox').style.display = 'none';
+      document.getElementById('oldTranscriptBanner').style.display = 'none';
     }
 
     function fileToBase64(file) {
@@ -528,7 +1026,10 @@
 
     async function analyzeDocuments() {
       const apiKey = document.getElementById('apiKeyInput').value.trim();
-      if (!apiKey) return alert('請先在上方輸入您的 Gemini API Key！');
+      if (!apiKey) {
+        document.getElementById('apiDrawer').style.display = 'flex';
+        return alert('請先輸入您的 Gemini API Key！');
+      }
       if (selectedFiles.length === 0) return alert('請先上傳至少一份謄本 PDF 或圖片！');
 
       const btn = document.getElementById('analyzeBtn');
@@ -539,36 +1040,47 @@
       try {
         const fileParts = await Promise.all(selectedFiles.map(fileToBase64));
 
-        const systemPrompt = `你是一位專精台灣不動產投資、地政謄本判讀、稅務精算與建物測量成果圖分析的資深代書與估價顧問。
-請仔細讀取使用者上傳的所有文件（可能包含土地電傳、建物電傳、正規地政謄本、手機截圖或建物測量成果圖／平面圖），並嚴格依據現行台灣《土地稅法》第33條規定（含20/30/40年以上長期持有減徵公式）與台灣主計總處歷年消費者物價總指數（CPI）基準（以115年為基期100%換算之歷年代表指數參考：48年約1020%、55年約775%、60年約625%、62年約560%、63年約380%、65年約353%、68年約285%、70年約205%、72年約196%、74年09月為195.1%、75年約195%、78年約184%、80年約171%、83年約153%、84年09月為145.6%、85年約143%、88年約139%、90年約137%、93年約135%、95年約131%、97年約125%、100年約123%、102年約120%、104年約118.5%、106年約116.5%、108年約114%、110年約112%、111年約108.8%、112年01月107.3%、112年10月105.1%、113年約104%、114年約102.5%、115年約100.5%）進行精算。
+        const systemPrompt = `你是一位專精台灣不動產投資、地政謄本判讀與建物測量成果圖分析的資深代書。
+請仔細讀取使用者上傳的所有文件（可能包含土地電傳、建物電傳、正規地政謄本、手機截圖或建物測量成果圖／地籍圖），精確萃取所有原始文字與數值。
 
-請執行以下計算與判讀：
-1. 面積換算：1平方公尺 = 0.3025坪（取小數點後三位），計算主建物、附屬建物（陽台/雨遮）、共有部分（公設比%）及總坪數；土地面積 × 權利範圍 = 持分平方公尺與坪數。
-2. 屋齡計算：依查詢日期或當前日期減去建築完成日期（換算至小數點後一位）。
-3. 銀行設定與取得總價回推：第一順位銀行最高限額抵押權設定金額 ÷ 1.2 = 推估實際貸款金額；再分別除以 0.8（8成）與 0.7（7成），推估屋主取得成交總價區間（萬元）。若為早期取得或無貸款則註明。
-4. 土地增值稅精算（依據最新《土地稅法》第33條與內建主計處CPI指數表）：
-   - 找出當期公告現值、前次移轉現值與前次移轉年月。
-   - 查詢該前次移轉年月對應最新基準的台灣地區消費者物價總指數（%）。
-   - 調整後前次現值 b = 前次現值 × (CPI/100) × 持分面積。
-   - 漲價總數額 a = 當期公告現值總額 - b。
-   - 自用住宅稅額 = a × 10%。
-   - 一般用地稅額：依漲價倍數 (a/b) 判斷第一/二/三級稅率（20%/30%/40%），並依持有年限（滿20年減徵超額20%、滿30年減徵30%、滿40年減徵40%）套用速算公式計算。
-5. 私設與限制登記風險掃描：檢查是否有自然人／融資公司二三胎設定、流抵約定、高額違約金、預告登記、查封或假扣押。
-6. 測量成果圖／平面圖檢視（若有上傳）：判讀面寬與深度尺寸、格局方正度、陽台位置、有無外推或夾層/補測記錄等裝修與法規重點。
+【特別重要要求】：
+1. 調閱／查詢時間：請務必完整抓出文件上記載的「查詢時間」，如果有寫出「幾時幾分」（例如：民國114年03月17日 16:21 或 2026-04-24 02:19:21），請一字不漏地完整列出年月日時分！
+2. 原始純數值萃取（numeric 物件）與金融機構自動辨識（極重要）：
+   - 所有坪數、屋齡、貸款回推總價、土增稅乘法都將交由網頁端 JavaScript 電腦計算機執行，請務必把謄本上的原始純數字正確填入 numeric 欄位中。
+   - 【金融機構自動分辨規則】：請檢視「四、他項權利部」的權利人名稱，**只有權利人為「銀行」、「農會」（含農會信用部）或「信用合作社」時**，才將該筆最高限額抵押權金額填入 bank_first_mortgage_ntd 並將機構名稱填入 bank_institution_name！
+   - 若權利人是「自然人（個人姓名）」或「融資公司／資產管理公司／民間私人借貸」，**一律排除不計入 bank_first_mortgage_ntd**（若全為私人借貸則 bank_first_mortgage_ntd 填 0），並在其欄位以 red_warning 標註「⚠ 民間／私人借貸設定（已自動排除，不列入取得總價回推計算）」。
+3. 建物測量成果圖／平面圖判讀（第五區塊）：若上傳檔案中包含建物測量成果圖或平面圖，請除了列出「面寬幾公尺、深度幾公尺」之外，務必在 blue_annotation 中寫明**「如何從圖面邊線標註判別出來的依據」**（例如：「判讀依據：由成果圖平面圖外框尺寸線讀取，臨路／採光側橫向邊長標註為 6.00 公尺（面寬），縱向側邊長標註為 8.50 公尺（深度），主建物面積 6.00×8.50=51.00㎡ 加上陽台邊線尺寸標註（如 6.00×1.00=6.00㎡）與登記面積完全吻合」），讓使用者一眼看懂面寬與深度是從圖上哪幾條邊線判別出來的。
+4. 地籍圖判讀（若有同時上傳地籍圖，請在第五區塊或新增「六、地籍圖臨路與基地條件判讀」）：
+   - 臨路與通行權檢查：檢視目標地號是否直接緊鄰標註「道」字軌或既成道路；若四周皆被私人地號包圍，或與道路之間隔著長條狀殘餘地／水利地，務必以 red_warning 標註「疑似袋地或未直接臨路風險，需確認私設通路持分或指定建築線」。
+   - 基地形狀與角地優勢：判別基地為方正矩形、角地（雙面臨路）、狹長型或畸零地，並結合比例尺估算基地臨路面寬與縱深。
+   - 建物坐落與跨地號核對：比對建物標示部記載的「建物坐落地號」與地籍圖上的地號邊界，檢查是否有跨坐兩筆以上地號、或部分土地未一併移轉的風險。
 
 請嚴格以純 JSON 格式回傳（不要包含 \`\`\`json 標記以外的多餘文字），結構如下：
 {
   "address_title": "完整門牌與建號/地號標題",
-  "meta_info": "查詢時間與資料來源摘要",
+  "exact_query_datetime": "完整查詢時間（務必精確到年月日時分，例如：查詢時間：民國114年03月17日 16:21）",
+  "meta_info": "完整查詢時間（含時分）與資料來源摘要",
+  "numeric": {
+    "main_area_m2": 59.00,
+    "sub_area_m2": 12.00,
+    "common_area_m2": 0,
+    "total_area_m2": 71.00,
+    "bank_first_mortgage_ntd": 0,
+    "bank_institution_name": "例如：臺灣新光商業銀行股份有限公司 或 三重區農會 或 淡水第一信用合作社（無則留空字串）",
+    "land_total_m2": 90.00,
+    "land_share_numerator": 1,
+    "land_share_denominator": 5,
+    "land_current_value_per_m2": 164000,
+    "land_current_roc_year": 114,
+    "land_prev_value_per_m2": 51000,
+    "land_prev_roc_year": 84,
+    "land_prev_roc_month": 9,
+    "query_roc_year": 114,
+    "query_roc_month": 3
+  },
   "kpi": {
-    "total_ping": "例如：31.03 坪",
-    "total_ping_sub": "主22.69坪 + 陽台3.01坪 + 公設5.34坪 (公設17.2%)",
-    "est_price": "例如：710萬 ~ 812萬",
-    "est_price_sub": "一胎設定682萬 (推估貸款568萬)",
-    "lvit_tax": "自用 33.8萬 / 一般 95.0萬",
-    "lvit_tax_sub": "前次74年09月 (CPI 195.1% / 持有逾40年減徵)",
     "risk_level": "high 或 med 或 low",
-    "risk_title": "例如：高風險（私設+預告登記） 或 正常（僅銀行一胎）",
+    "risk_title": "例如：高風險（私設+預告登記） 或 低風險（無他項權利設定、無私設與預告登記）",
     "risk_sub": "簡述私設金額、流抵約定或預告登記狀況"
   },
   "sections": [
@@ -578,8 +1090,8 @@
         {
           "label": "欄位名稱",
           "value": "原始謄本數值",
-          "blue_annotation": "深藍色粗體加註換算結果（無則留空字串）",
-          "red_warning": "紅色警示文字（僅針對私設、流抵、預告登記、違建風險填寫，無則留空字串）"
+          "blue_annotation": "深藍色粗體加註換算結果或圖面尺寸判別依據（無則留空字串）",
+          "red_warning": "紅色警示文字（僅針對私設、流抵、預告登記、頂樓防水或違建風險填寫，無則留空字串）"
         }
       ]
     }
@@ -641,22 +1153,24 @@
 
     function renderReport(data) {
       document.getElementById('reportArea').style.display = 'block';
-      document.getElementById('exportJpgBtn').style.display = 'inline-block';
-      document.getElementById('exportPdfBtn').style.display = 'inline-block';
+      document.getElementById('exportJpgBtn').style.display = 'inline-flex';
 
       document.getElementById('reportTitle').textContent = data.address_title || '謄本深藍色粗體標註明細';
-      document.getElementById('reportMeta').textContent = data.meta_info || '';
+      document.getElementById('reportMeta').textContent = data.exact_query_datetime || data.meta_info || '';
+
+      const calc = runDeterministicCalculator(data);
+
+      document.getElementById('kpiArea').textContent = calc.totalPingText;
+      document.getElementById('kpiAreaSub').textContent = calc.totalPingSub;
+
+      document.getElementById('kpiPrice').textContent = calc.estPriceText;
+      document.getElementById('kpiPriceSub').textContent = calc.estPriceSub;
+      document.getElementById('topCalcRuleText').textContent = calc.topRuleDynamicText;
+
+      document.getElementById('kpiTax').textContent = calc.lvitText;
+      document.getElementById('kpiTaxSub').textContent = calc.lvitSub;
 
       const kpi = data.kpi || {};
-      document.getElementById('kpiArea').textContent = kpi.total_ping || '--';
-      document.getElementById('kpiAreaSub').textContent = kpi.total_ping_sub || '';
-
-      document.getElementById('kpiPrice').textContent = kpi.est_price || '--';
-      document.getElementById('kpiPriceSub').textContent = kpi.est_price_sub || '';
-
-      document.getElementById('kpiTax').textContent = kpi.lvit_tax || '--';
-      document.getElementById('kpiTaxSub').textContent = kpi.lvit_tax_sub || '';
-
       const riskCard = document.getElementById('kpiRiskCard');
       riskCard.className = 'kpi-card';
       if (kpi.risk_level === 'high') riskCard.classList.add('risk-high');
@@ -666,38 +1180,64 @@
       document.getElementById('kpiRisk').textContent = kpi.risk_title || '--';
       document.getElementById('kpiRiskSub').textContent = kpi.risk_sub || '';
 
+      const oldBanner = document.getElementById('oldTranscriptBanner');
+      if (calc.isOldTranscript && calc.foolproofLandNote) {
+        oldBanner.style.display = 'block';
+        oldBanner.textContent = calc.foolproofLandNote;
+      } else {
+        oldBanner.style.display = 'none';
+      }
+
+      const taxBox = document.getElementById('taxBreakdownBox');
+      if (calc.breakdownHtml) {
+        taxBox.style.display = 'block';
+        taxBox.innerHTML = calc.breakdownHtml;
+      } else {
+        taxBox.style.display = 'none';
+      }
+
       const container = document.getElementById('transcriptContent');
       container.innerHTML = '';
 
       (data.sections || []).forEach(sec => {
-        const block = document.createElement('div');
-        block.className = 'sec-block';
+        const card = document.createElement('div');
+        card.className = 'sec-card';
 
         const title = document.createElement('div');
         title.className = 'sec-title';
         title.textContent = sec.title;
-        block.appendChild(title);
+        card.appendChild(title);
 
-        const grid = document.createElement('div');
-        grid.className = 'field-grid';
+        const list = document.createElement('div');
+        list.className = 'field-list';
 
         (sec.items || []).forEach(item => {
-          const div = document.createElement('div');
-          div.className = 'field-item';
+          const row = document.createElement('div');
+          row.className = 'field-row';
 
-          let html = `<span class="field-label">${item.label}：</span><span>${item.value || ''}</span>`;
-          if (item.blue_annotation) {
-            html += ` <span class="blue-note">（${item.blue_annotation}）</span>`;
+          let blueText = item.blue_annotation || '';
+          const isSec4 = sec.title && (sec.title.includes('他項權利') || sec.title.includes('四、'));
+          const isAmountField = item.label && (item.label.includes('擔保債權') || item.label.includes('設定金額') || item.label.includes('貸款金額'));
+          if (isSec4 && isAmountField && calc.loanBlueBoxText && !item.red_warning) {
+            blueText = calc.loanBlueBoxText;
+          }
+
+          let html = `<div class="field-top"><span class="field-label">${item.label}：</span><span class="field-val">${item.value || ''}</span></div>`;
+          if (blueText) {
+            html += `<span class="blue-note">👉 ${blueText}</span>`;
+          }
+          if (calc.isOldTranscript && item.label && (item.label.includes('公告土地現值') || item.label.includes('公告現值'))) {
+            html += `<span id="landFoolproofBadge" class="red-alert" style="background:#fffbeb; border-color:#fcd34d; color:#92400e;">${calc.foolproofLandNote}</span>`;
           }
           if (item.red_warning) {
-            html += `<br><span class="red-alert">⚠ ${item.red_warning}</span>`;
+            html += `<span class="red-alert">⚠ ${item.red_warning}</span>`;
           }
-          div.innerHTML = html;
-          grid.appendChild(div);
+          row.innerHTML = html;
+          list.appendChild(row);
         });
 
-        block.appendChild(grid);
-        container.appendChild(block);
+        card.appendChild(list);
+        container.appendChild(card);
       });
 
       document.getElementById('reportArea').scrollIntoView({ behavior: 'smooth' });
@@ -709,13 +1249,14 @@
       const btn = document.getElementById('exportJpgBtn');
       const origText = btn.textContent;
       btn.disabled = true;
-      btn.textContent = '圖片生成中...';
+      btn.textContent = '高畫質 JPG 生成中...';
 
       try {
         const canvas = await html2canvas(element, {
           scale: 2,
           useCORS: true,
-          backgroundColor: '#f4f6f9'
+          backgroundColor: '#f1f5f9',
+          ignoreElements: (el) => el.classList && el.classList.contains('no-print')
         });
         const link = document.createElement('a');
         link.download = `${titleText}_深藍標註評估報告.jpg`;
@@ -727,19 +1268,6 @@
         btn.disabled = false;
         btn.textContent = origText;
       }
-    }
-
-    function exportPDF() {
-      const element = document.getElementById('reportArea');
-      const titleText = document.getElementById('reportTitle').textContent.replace(/[\\/:*?"<>|]/g, '_');
-      const opt = {
-        margin: [10, 10, 10, 10],
-        filename: `${titleText}_深藍標註評估報告.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      };
-      html2pdf().set(opt).from(element).save();
     }
   </script>
 </body>

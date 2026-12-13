@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>K. Studio | 謄本投資評估與深藍標註看板</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
@@ -119,6 +120,11 @@
       color: #374151;
     }
     .btn-secondary:hover { background: #d1d5db; }
+    .btn-jpg {
+      background: #1d4ed8;
+      color: #fff;
+    }
+    .btn-jpg:hover { background: #1e40af; }
     .btn-export {
       background: #047857;
       color: #fff;
@@ -209,6 +215,9 @@
     /* Dashboard 4 Cards */
     #reportArea {
       display: none;
+      background: var(--bg);
+      padding: 8px;
+      border-radius: 12px;
     }
     .kpi-grid {
       display: grid;
@@ -302,7 +311,7 @@
       font-weight: 600;
     }
 
-    /* Foundi-style Deep Blue Bold Annotation */
+    /* Deep Blue Bold Annotation */
     .blue-note {
       color: #0b4a9f;
       font-weight: 800;
@@ -317,21 +326,23 @@
       margin-top: 2px;
     }
 
-    /* Floorplan / Survey Box */
-    .survey-note {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 12px 14px;
-      font-size: 0.9rem;
-    }
-
-    /* Footer */
+    /* Footer with Duoduo Logo */
     footer {
-      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       margin-top: 32px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       color: var(--muted);
+    }
+    .footer-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid #d1d5db;
+      vertical-align: middle;
     }
 
     @media print {
@@ -346,7 +357,7 @@
     <div class="header no-print">
       <div>
         <h1>謄本投資評估與深藍標註看板</h1>
-        <p>支援比房網電傳 PDF、正規地政謄本、仲介手機截圖與建物測量成果圖一鍵解析</p>
+        <p>支援各類民間平台電傳 PDF、正規地政謄本、仲介手機截圖與建物測量成果圖一鍵解析</p>
       </div>
       <div style="font-size:0.82rem; background:rgba(255,255,255,0.15); padding:6px 12px; border-radius:20px;">
         自動聯網核對最新 CPI 與土地稅法
@@ -377,7 +388,8 @@
       <div class="action-bar">
         <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeDocuments()">開始智能解析與深藍標註</button>
         <button class="btn btn-secondary" onclick="resetAll()">清空重來</button>
-        <button class="btn btn-export" id="exportBtn" style="display:none;" onclick="exportPDF()">下載標註報告 PDF</button>
+        <button class="btn btn-jpg" id="exportJpgBtn" style="display:none;" onclick="exportJPG()">下載評估報告 JPG</button>
+        <button class="btn btn-export" id="exportPdfBtn" style="display:none;" onclick="exportPDF()">下載評估報告 PDF</button>
       </div>
 
       <div class="loading" id="loadingIndicator">
@@ -428,14 +440,14 @@
     </div>
 
     <footer>
-      Designed &amp; Maintained by K. Studio
+      <img class="footer-logo" src="data:image/jpeg;base64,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" alt="K. Studio Logo" />
+      <span>Designed &amp; Maintained by K. Studio</span>
     </footer>
   </div>
 
   <script>
     let selectedFiles = [];
 
-    // Load saved API key on startup
     window.addEventListener('DOMContentLoaded', () => {
       const savedKey = localStorage.getItem('kstudio_gemini_key');
       if (savedKey) {
@@ -457,7 +469,6 @@
       document.getElementById('keyStatus').textContent = '已清除金鑰';
     }
 
-    // Drag & Drop handlers
     const dropZone = document.getElementById('dropZone');
     dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
     dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
@@ -495,7 +506,8 @@
       document.getElementById('fileInput').value = '';
       renderFileList();
       document.getElementById('reportArea').style.display = 'none';
-      document.getElementById('exportBtn').style.display = 'none';
+      document.getElementById('exportJpgBtn').style.display = 'none';
+      document.getElementById('exportPdfBtn').style.display = 'none';
     }
 
     function fileToBase64(file) {
@@ -614,12 +626,12 @@
 
     function renderReport(data) {
       document.getElementById('reportArea').style.display = 'block';
-      document.getElementById('exportBtn').style.display = 'inline-block';
+      document.getElementById('exportJpgBtn').style.display = 'inline-block';
+      document.getElementById('exportPdfBtn').style.display = 'inline-block';
 
       document.getElementById('reportTitle').textContent = data.address_title || '謄本深藍色粗體標註明細';
       document.getElementById('reportMeta').textContent = data.meta_info || '';
 
-      // Populate 4 KPI Cards
       const kpi = data.kpi || {};
       document.getElementById('kpiArea').textContent = kpi.total_ping || '--';
       document.getElementById('kpiAreaSub').textContent = kpi.total_ping_sub || '';
@@ -639,7 +651,6 @@
       document.getElementById('kpiRisk').textContent = kpi.risk_title || '--';
       document.getElementById('kpiRiskSub').textContent = kpi.risk_sub || '';
 
-      // Populate Sections
       const container = document.getElementById('transcriptContent');
       container.innerHTML = '';
 
@@ -675,6 +686,32 @@
       });
 
       document.getElementById('reportArea').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function exportJPG() {
+      const element = document.getElementById('reportArea');
+      const titleText = document.getElementById('reportTitle').textContent.replace(/[\\/:*?"<>|]/g, '_');
+      const btn = document.getElementById('exportJpgBtn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '圖片生成中...';
+
+      try {
+        const canvas = await html2canvas(element, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#f4f6f9'
+        });
+        const link = document.createElement('a');
+        link.download = `${titleText}_深藍標註評估報告.jpg`;
+        link.href = canvas.toDataURL('image/jpeg', 0.95);
+        link.click();
+      } catch (err) {
+        alert('匯出 JPG 失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     }
 
     function exportPDF() {

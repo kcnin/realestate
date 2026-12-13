@@ -4,30 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>K. Studio | 謄本投資評估與深藍標註看板</title>
+  <title>K. Studio | 謄本分析表</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #eef2f7;
       --card: #ffffff;
       --primary: #0f3d7a;
-      --primary-dark: #092752;
-      --primary-soft: #eef4fc;
-      --blue-ink: #0b4a9f;
+      --primary-dark: #09264e;
+      --primary-soft: #eff6ff;
+      --blue-box-bg: #dbeafe;
+      --blue-box-border: #1d4ed8;
+      --blue-ink: #07377a;
       --text: #0f172a;
       --text-secondary: #334155;
-      --muted: #64748b;
+      --muted: #526071;
       --border: #cbd5e1;
       --border-light: #e2e8f0;
       --danger: #b91c1c;
       --danger-bg: #fef2f2;
-      --danger-border: #fecaca;
+      --danger-border: #fca5a5;
       --warn: #b45309;
       --warn-bg: #fffbeb;
-      --warn-border: #fde68a;
+      --warn-border: #fcd34d;
       --safe: #047857;
       --safe-bg: #ecfdf5;
-      --safe-border: #a7f3d0;
+      --safe-border: #6ee7b7;
     }
 
     * {
@@ -40,14 +42,20 @@
       font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-size: 16px;
-      line-height: 1.65;
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 720px) {
+      body {
+        font-size: 16.5px;
+      }
     }
 
     .container {
-      max-width: 1020px;
+      max-width: 1000px;
       margin: 0 auto;
-      padding: 16px 14px 48px;
+      padding: 18px 14px 52px;
     }
 
     /* Header */
@@ -66,20 +74,20 @@
     }
     .header-text h1 {
       margin: 0;
-      font-size: 1.38rem;
+      font-size: 1.45rem;
       font-weight: 800;
       letter-spacing: 0.4px;
     }
     .header-text p {
       margin: 6px 0 0;
-      font-size: 0.92rem;
-      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.96rem;
+      color: rgba(255, 255, 255, 0.92);
     }
     .year-badge {
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 700;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.38);
       padding: 7px 14px;
       border-radius: 999px;
       white-space: nowrap;
@@ -95,8 +103,8 @@
       padding: 14px 16px;
       border-radius: 12px;
       margin-bottom: 16px;
-      font-size: 0.95rem;
-      font-weight: 600;
+      font-size: 0.98rem;
+      font-weight: 700;
     }
 
     /* Panel Card */
@@ -121,12 +129,12 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-weight: 700;
       color: var(--safe);
       background: var(--safe-bg);
       border: 1px solid var(--safe-border);
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
     }
     .api-status-pill.unset {
@@ -135,13 +143,13 @@
       border-color: var(--warn-border);
     }
     .toggle-key-btn {
-      background: none;
+      background: #f8fafc;
       border: 1px solid var(--border);
       color: var(--text-secondary);
       border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
+      padding: 7px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
       cursor: pointer;
     }
     .api-drawer {
@@ -158,7 +166,7 @@
       padding: 12px 14px;
       border: 1px solid var(--border);
       border-radius: 10px;
-      font-size: 16px; /* Prevents iOS auto-zoom */
+      font-size: 16px;
     }
 
     /* Buttons */
@@ -167,7 +175,7 @@
       border: none;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.96rem;
+      font-size: 1rem;
       cursor: pointer;
       transition: transform 0.1s, background 0.15s;
       display: inline-flex;
@@ -203,7 +211,7 @@
     /* Upload Zone */
     .upload-box {
       margin-top: 16px;
-      border: 2px dashed #60a5fa;
+      border: 2px dashed #3b82f6;
       background: #f8fafc;
       border-radius: 14px;
       padding: 28px 18px;
@@ -216,21 +224,21 @@
       border-color: var(--primary);
     }
     .upload-icon {
-      font-size: 2rem;
+      font-size: 2.1rem;
       margin-bottom: 6px;
       display: block;
     }
     .upload-box strong {
       display: block;
-      font-size: 1.05rem;
+      font-size: 1.1rem;
       color: var(--primary);
       margin-bottom: 4px;
     }
     .upload-box small {
       display: block;
       color: var(--muted);
-      font-size: 0.88rem;
-      line-height: 1.5;
+      font-size: 0.94rem;
+      line-height: 1.55;
     }
 
     .file-list {
@@ -242,10 +250,10 @@
     .file-chip {
       background: var(--primary-soft);
       color: var(--primary);
-      border: 1px solid #bfdbfe;
+      border: 1px solid #93c5fd;
       padding: 7px 12px;
       border-radius: 8px;
-      font-size: 0.9rem;
+      font-size: 0.94rem;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -263,9 +271,9 @@
       color: var(--danger);
       font-weight: 800;
       border-radius: 50%;
-      width: 22px;
-      height: 22px;
-      line-height: 20px;
+      width: 24px;
+      height: 24px;
+      line-height: 22px;
       text-align: center;
       cursor: pointer;
       flex-shrink: 0;
@@ -288,13 +296,13 @@
       border-radius: 10px;
       color: var(--primary);
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 1rem;
       margin-top: 14px;
     }
     .spinner {
       width: 22px;
       height: 22px;
-      border: 3px solid #bfdbfe;
+      border: 3px solid #93c5fd;
       border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
@@ -322,24 +330,24 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
     .report-banner h2 {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.3rem;
       font-weight: 800;
       color: var(--primary);
     }
     .report-meta-tag {
-      font-size: 0.9rem;
+      font-size: 0.94rem;
       font-weight: 700;
       color: var(--blue-ink);
-      background: var(--primary-soft);
-      padding: 5px 12px;
+      background: var(--blue-box-bg);
+      padding: 6px 14px;
       border-radius: 8px;
     }
 
-    /* 4 KPI Cards - Responsive Grid */
+    /* 4 KPI Cards */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -359,23 +367,24 @@
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
     .kpi-label {
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       color: var(--muted);
       font-weight: 700;
       margin-bottom: 6px;
     }
     .kpi-value {
-      font-size: 1.52rem;
-      font-weight: 800;
+      font-size: 1.6rem;
+      font-weight: 900;
       color: var(--primary);
       line-height: 1.3;
       margin-bottom: 6px;
       word-break: break-word;
     }
     .kpi-sub {
-      font-size: 0.9rem;
+      font-size: 0.94rem;
       color: var(--text-secondary);
-      line-height: 1.5;
+      line-height: 1.55;
+      font-weight: 500;
     }
 
     /* Risk Card Colors */
@@ -386,22 +395,22 @@
     .risk-low { border-top-color: var(--safe); background: var(--safe-bg); }
     .risk-low .kpi-value { color: var(--safe); }
 
-    /* Transcript Sections - Clean, Airy, High Readability */
+    /* Transcript Sections */
     .sec-card {
       background: var(--card);
       border-radius: 14px;
-      padding: 18px 20px;
+      padding: 20px;
       margin-bottom: 14px;
       border: 1px solid var(--border-light);
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
     }
     .sec-title {
-      font-size: 1.06rem;
+      font-size: 1.15rem;
       font-weight: 800;
       color: var(--primary);
       padding-bottom: 10px;
-      margin-bottom: 12px;
-      border-bottom: 2px solid var(--primary-soft);
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--blue-box-bg);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -409,36 +418,31 @@
     .sec-title::before {
       content: "";
       display: inline-block;
-      width: 5px;
-      height: 18px;
+      width: 6px;
+      height: 20px;
       background: var(--primary);
       border-radius: 3px;
     }
 
     .field-list {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px 24px;
-    }
-    @media (max-width: 720px) {
-      .field-list {
-        grid-template-columns: 1fr;
-        gap: 10px;
-      }
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .field-row {
-      padding: 8px 10px;
+      padding: 12px 14px;
       background: #f8fafc;
-      border-radius: 8px;
-      border: 1px solid #f1f5f9;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
     }
     .field-top {
-      font-size: 0.96rem;
+      font-size: 1.02rem;
       color: var(--text);
+      line-height: 1.65;
     }
     .field-label {
-      color: var(--muted);
+      color: var(--text-secondary);
       font-weight: 700;
     }
     .field-val {
@@ -446,58 +450,105 @@
       color: var(--text);
     }
 
-    /* Deep Blue Bold Annotation - Prominent & Easy to Scan */
+    /* High-Visibility Deep Blue Annotation Box */
     .blue-note {
       display: block;
-      margin-top: 4px;
+      margin-top: 8px;
       color: var(--blue-ink);
+      font-weight: 900;
+      font-size: 1.02rem;
+      background: var(--blue-box-bg);
+      border: 1.5px solid #3b82f6;
+      border-left: 6px solid var(--blue-box-border);
+      padding: 9px 13px;
+      border-radius: 8px;
+      line-height: 1.6;
+      box-shadow: 0 2px 5px rgba(29, 78, 216, 0.1);
+    }
+    .blue-tag {
+      display: inline-block;
+      background: var(--blue-box-border);
+      color: #ffffff;
+      font-size: 0.84rem;
       font-weight: 800;
-      font-size: 0.96rem;
-      background: var(--primary-soft);
-      padding: 5px 10px;
-      border-radius: 6px;
-      border-left: 3px solid var(--blue-ink);
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin-right: 7px;
+      vertical-align: middle;
     }
 
     .red-alert {
       display: block;
-      margin-top: 6px;
+      margin-top: 8px;
       color: var(--danger);
       font-weight: 800;
-      font-size: 0.94rem;
+      font-size: 0.98rem;
       background: var(--danger-bg);
-      border: 1px solid var(--danger-border);
-      padding: 6px 10px;
-      border-radius: 6px;
+      border: 1.5px solid var(--danger-border);
+      border-left: 6px solid var(--danger);
+      padding: 8px 12px;
+      border-radius: 8px;
     }
 
     /* Tax Formula Breakdown Box */
     .tax-calc-box {
       background: var(--card);
-      border: 1px solid #bfdbfe;
-      border-left: 5px solid var(--blue-ink);
+      border: 1px solid #93c5fd;
+      border-left: 6px solid var(--blue-box-border);
       border-radius: 14px;
-      padding: 18px 20px;
+      padding: 20px;
       margin-top: 14px;
-      font-size: 0.94rem;
+      font-size: 0.98rem;
       color: var(--text-secondary);
-      line-height: 1.75;
+      line-height: 1.8;
     }
     .tax-calc-title {
       font-weight: 800;
-      font-size: 1.02rem;
+      font-size: 1.1rem;
       color: var(--primary);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
 
-    .disclaimer {
-      margin-top: 14px;
-      padding: 12px 16px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.7);
+    /* Consolidated Bottom Notes Container */
+    .bottom-notes-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--primary);
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 16px;
+      font-size: 0.96rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+    .bottom-notes-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+    .note-item {
+      padding: 11px 14px;
       border-radius: 10px;
-      line-height: 1.55;
+      margin-bottom: 10px;
+      background: var(--primary-soft);
+      border-left: 4px solid var(--blue-box-border);
+      color: var(--blue-ink);
+      font-weight: 600;
+    }
+    .note-item:last-child {
+      margin-bottom: 0;
+    }
+    .note-item.warn-note {
+      background: var(--warn-bg);
+      border-left-color: #d97706;
+      color: #92400e;
+    }
+    .note-item.muted-note {
+      background: #f8fafc;
+      border-left-color: #94a3b8;
+      color: var(--muted);
+      font-size: 0.92rem;
     }
 
     /* Footer with Transparent Duoduo Logo */
@@ -507,9 +558,9 @@
       justify-content: center;
       gap: 8px;
       margin-top: 32px;
-      font-size: 0.9rem;
+      font-size: 0.94rem;
       color: var(--muted);
-      font-weight: 500;
+      font-weight: 600;
     }
     .footer-logo {
       height: 28px;
@@ -524,7 +575,7 @@
     <!-- Header -->
     <div class="header">
       <div class="header-text">
-        <h1>謄本投資評估與深藍標註看板</h1>
+        <h1>謄本分析表</h1>
         <p>支援電傳、謄本、建物測量成果圖與地籍圖解析(PDF,JPEG適用)</p>
       </div>
       <div class="year-badge" id="yearBadge">
@@ -539,19 +590,18 @@
 
     <!-- Control & Upload Panel -->
     <div class="panel">
-      <!-- Collapsible API Key Row -->
       <div class="api-header">
         <span class="api-status-pill unset" id="keyStatus">⚠ 尚未設定 Gemini API Key</span>
-        <button class="toggle-key-btn" id="toggleKeyBtn" onclick="toggleKeyDrawer()">設定／修改金鑰</button>
+        <button type="button" class="toggle-key-btn" id="toggleKeyBtn" onclick="toggleKeyDrawer()">收合／展開金鑰欄</button>
       </div>
 
       <div class="api-drawer" id="apiDrawer">
-        <input type="password" id="apiKeyInput" placeholder="貼上 Gemini API Key（僅儲存在本機瀏覽器）" />
-        <button class="btn btn-secondary" onclick="saveApiKey()">記憶金鑰</button>
-        <button class="btn btn-secondary" onclick="clearApiKey()">清除</button>
+        <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="貼上 Gemini API Key（AIza... 開頭，僅存於本機瀏覽器）" oninput="onApiKeyInput()" />
+        <button type="button" class="btn btn-secondary" id="maskToggleBtn" onclick="toggleMaskKey()">顯示</button>
+        <button type="button" class="btn btn-primary" style="flex:0 0 auto; min-width:auto;" onclick="saveApiKey()">儲存並記憶金鑰</button>
+        <button type="button" class="btn btn-secondary" onclick="clearApiKey()">清除</button>
       </div>
 
-      <!-- Drag & Drop / Tap Upload Box -->
       <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
         <span class="upload-icon">📄</span>
         <strong>點擊選取檔案，或直接拖曳至此</strong>
@@ -573,24 +623,15 @@
       </div>
     </div>
 
-    <!-- Report Output Area -->
+    <!-- Report Output Area (Ordered like Tele-transmission / Transcript from Top to Bottom, All Notes at Bottom!) -->
     <div id="reportArea">
-      <!-- Report Property Header -->
+      <!-- 1. Property & Query Timestamp Header -->
       <div class="report-banner">
         <h2 id="reportTitle">謄本深藍色粗體標註明細</h2>
         <span class="report-meta-tag" id="reportMeta"></span>
       </div>
 
-      <!-- Top Calculation Rule Note (Always visible at top of report & included in JPG) -->
-      <div id="topCalcRuleNote" style="background:#eef4fc; border:1px solid #bfdbfe; border-left:5px solid #0b4a9f; color:#0f3d7a; padding:12px 16px; border-radius:12px; margin-bottom:14px; font-size:0.9rem; line-height:1.6;">
-        <strong>📌 備註｜貸款與推估總價計算規則（僅採計銀行、農會、信用合作社設定，私人／民間借貸除外）：</strong><br>
-        <span id="topCalcRuleText">最高限額抵押權設定金額 ÷ 1.2 ＝ 預估實際貸款金額（例如設定 663 萬 ÷ 1.2 ＝ 預估貸款 552.5 萬）；再分別除以 0.7（貸七成，552.5 萬 ÷ 0.7 ≒ 789 萬）與除以 0.8（貸八成，552.5 萬 ÷ 0.8 ≒ 691 萬），推估屋主取得總價區間。</span>
-      </div>
-
-      <!-- Old Transcript Auto-Foolproof Banner (Included in JPG export too) -->
-      <div id="oldTranscriptBanner" style="display:none; background:#fffbeb; border:1px solid #fcd34d; border-left:5px solid #d97706; color:#92400e; padding:12px 16px; border-radius:12px; margin-bottom:14px; font-size:0.92rem; font-weight:700;"></div>
-
-      <!-- Top 4 Key Highlight Cards -->
+      <!-- 2. Top 4 Key Highlight Cards -->
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">① 建物總坪數（含公設／附屬）</div>
@@ -614,14 +655,23 @@
         </div>
       </div>
 
-      <!-- Detailed Section Cards -->
+      <!-- 3. Transcript Body Sections in Tele-transmission Order -->
       <div id="transcriptContent"></div>
 
-      <!-- JS Math Breakdown Box -->
+      <!-- 4. JS Deterministic LVIT Breakdown Box -->
       <div class="tax-calc-box" id="taxBreakdownBox" style="display:none;"></div>
 
-      <div class="disclaimer">
-        ※ 註：本系統每年皆可使用（目前為 2026 版本），由 JavaScript 精算引擎依據台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動試算土增稅；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
+      <!-- 5. Consolidated Notes & Remarks Placed at the Very Bottom -->
+      <div class="bottom-notes-box" id="bottomNotesBox">
+        <div class="bottom-notes-title">📌 綜合備註與試算說明</div>
+        <div class="note-item" id="bottomLoanRuleNote">
+          <strong>【貸款與推估總價計算規則（僅採計銀行、農會、信用合作社，私人借貸除外）】</strong><br>
+          <span id="topCalcRuleText">最高限額抵押權設定金額 ÷ 1.2 ＝ 預估實際貸款金額（例如設定 663 萬 ÷ 1.2 ＝ 預估貸款 552.5 萬）；再分別除以 0.7（貸七成，552.5 萬 ÷ 0.7 ≒ 789 萬）與除以 0.8（貸八成，552.5 萬 ÷ 0.8 ≒ 691 萬），推估屋主取得總價區間。</span>
+        </div>
+        <div class="note-item warn-note" id="oldTranscriptBanner" style="display:none;"></div>
+        <div class="note-item muted-note">
+          ※ 本系統每年皆可使用（目前為 2026 版本），由 JavaScript 精算引擎依據台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動試算土增稅；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
+        </div>
       </div>
     </div>
 
@@ -666,8 +716,6 @@
       return 1020.0;
     }
 
-    // 台灣都會區（雙北及主要縣市）歷年公告土地現值累計指數基準表（以民國115年 / 2026年 = 100.0 為基準）
-    // 用於當使用者上傳「舊年度謄本（如105年、110年、114年）」時，自動防呆偵測並推估今年度（115年）最新公告現值
     const LAND_ASSESSED_INDEX = {
       95: 52.0, 96: 54.5, 97: 56.8, 98: 57.2, 99: 60.5,
       100: 65.8, 101: 71.5, 102: 78.2, 103: 85.6, 104: 91.8,
@@ -687,16 +735,14 @@
       return { val: projectedVal, pct: Number(pctChange) };
     }
 
-    // 儲存當前解析出的原始數值，供即時修改 115年最新公告現值時動態重算
     let currentParsedRaw = null;
 
-    // JavaScript 電腦精算引擎：100% 杜絕 AI 心算誤差 ＋ 舊謄本自動防呆偵測
     function runDeterministicCalculator(raw, overrideCurrentValPerM2 = null) {
       currentParsedRaw = raw;
       const num = raw.numeric || {};
-      const TARGET_ROC_YEAR = 115; // 2026年（民國115年）
+      const TARGET_ROC_YEAR = 115;
 
-      // 1. 坪數與公設比精算 (1 m2 = 0.3025 坪)
+      // 1. 坪數與公設比精算
       const M2_TO_PING = 0.3025;
       const mainM2 = Number(num.main_area_m2) || 0;
       const subM2 = Number(num.sub_area_m2) || 0;
@@ -724,11 +770,11 @@
 
       if (bankMaxLoan > 0) {
         const settingWan = bankMaxLoan / 10000;
-        const exactLoanWan = settingWan / 1.2; // 例如 663 / 1.2 = 552.5
+        const exactLoanWan = settingWan / 1.2;
         const exactLoanStr = Number.isInteger(exactLoanWan) ? exactLoanWan.toString() : exactLoanWan.toFixed(1);
-        const shortLoanInt = Math.floor(exactLoanWan); // 例如 552
-        const price70Wan = Math.round(exactLoanWan / 0.7); // 例如 552.5 / 0.7 = 789.28 -> 789
-        const price80Wan = Math.round(exactLoanWan / 0.8); // 例如 552.5 / 0.8 = 690.625 -> 691
+        const shortLoanInt = Math.floor(exactLoanWan);
+        const price70Wan = Math.round(exactLoanWan / 0.7);
+        const price80Wan = Math.round(exactLoanWan / 0.8);
 
         estPriceText = `${price70Wan.toLocaleString()}萬 ～ ${price80Wan.toLocaleString()}萬`;
         estPriceSub = `${bankName}設定 ${settingWan.toLocaleString()}萬｜預估貸款 ${exactLoanStr}萬（約 ${shortLoanInt}萬），貸七八成推估總價`;
@@ -746,15 +792,13 @@
       const prevYear = Number(num.land_prev_roc_year) || 0;
       const prevMonth = Number(num.land_prev_roc_month) || 1;
 
-      // 自動防呆偵測：檢查謄本上的公告現值年度是否小於今年（115年）
       const isOldTranscript = (transcriptValYear > 0 && transcriptValYear < TARGET_ROC_YEAR);
       const autoProjection = isOldTranscript
         ? estimateCurrentYearLandValue(transcriptUnitVal, transcriptValYear, TARGET_ROC_YEAR)
         : { val: transcriptUnitVal, pct: 0 };
 
-      // 決定採用的 115年公告現值：優先使用手動微調值 -> 其次為舊謄本自動推估之115年新現值 -> 否則為原謄本現值
       let effectiveCurrentUnitVal = transcriptUnitVal;
-      let valSourceMode = 'official'; // 'official' | 'auto_projected' | 'manual_override'
+      let valSourceMode = 'official';
       if (overrideCurrentValPerM2 && overrideCurrentValPerM2 > 0) {
         effectiveCurrentUnitVal = overrideCurrentValPerM2;
         valSourceMode = 'manual_override';
@@ -824,10 +868,10 @@
         lvitText = `自用 ${selfWan}萬 ／ 一般 ${genWan}萬`;
         if (valSourceMode === 'auto_projected') {
           lvitSub = `⚠ 舊版${transcriptValYear}年謄本（舊現值${transcriptUnitVal.toLocaleString()}）→ 已自動推估115年現值 ${effectiveCurrentUnitVal.toLocaleString()}元/㎡（+${autoProjection.pct}%）試算`;
-          foolproofLandNote = `⚠ 舊版謄本自動防呆註記：原謄本記載為民國 ${transcriptValYear} 年舊公告現值（${transcriptUnitVal.toLocaleString()} 元/㎡），系統已自動依歷年現值調幅推估 115年（2026年）新現值約 ${effectiveCurrentUnitVal.toLocaleString()} 元/㎡（+${autoProjection.pct}%）並套用計算；若已查詢該地號 115 年精確現值，可於下方直接修改覆蓋。`;
+          foolproofLandNote = `【舊版謄本防呆註記】原謄本記載為民國 ${transcriptValYear} 年舊公告現值（${transcriptUnitVal.toLocaleString()} 元/㎡），系統已自動依歷年現值調幅推估 115年（2026年）新現值約 ${effectiveCurrentUnitVal.toLocaleString()} 元/㎡（+${autoProjection.pct}%）並套用計算；若已查詢該地號 115 年精確現值，可於上方直接修改覆蓋。`;
         } else if (valSourceMode === 'manual_override') {
           lvitSub = `已套用自訂115年現值 ${effectiveCurrentUnitVal.toLocaleString()}元/㎡（原舊謄本${transcriptValYear}年現值 ${transcriptUnitVal.toLocaleString()}元）`;
-          foolproofLandNote = `✓ 舊版謄本現值已手動更新：原謄本為民國 ${transcriptValYear} 年舊現值（${transcriptUnitVal.toLocaleString()} 元/㎡），目前已改採輸入之 115 年新現值（${effectiveCurrentUnitVal.toLocaleString()} 元/㎡）精算。`;
+          foolproofLandNote = `【舊版謄本現值已手動更新】原謄本為民國 ${transcriptValYear} 年舊現值（${transcriptUnitVal.toLocaleString()} 元/㎡），目前已改採輸入之 115 年新現值（${effectiveCurrentUnitVal.toLocaleString()} 元/㎡）精算。`;
         } else {
           lvitSub = `精確稅額：自用 ${selfUseTax.toLocaleString()}元 ｜ 一般 ${generalTax.toLocaleString()}元（CPI ${cpiPct}%）`;
         }
@@ -836,31 +880,22 @@
         const est5Pct = Math.round(transcriptUnitVal * 1.05);
         const est6Pct = Math.round(transcriptUnitVal * 1.06);
 
-        const warningNotice = isOldTranscript ? `
-          <div style="background:#fffbeb; border:1px solid #fcd34d; border-left:4px solid #d97706; color:#92400e; padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:0.9rem;">
-            <strong>🛡 舊版謄本自動防呆偵測已啟動：</strong><br>
-            系統偵測到此份土地謄本為 <strong>民國 ${transcriptValYear} 年（${transcriptValYear + 1911}年）舊版本</strong>，上面印的舊現值為 <strong>${transcriptUnitVal.toLocaleString()} 元/㎡</strong>。<br>
-            為避免土增稅低估，系統已<strong>自動幫您依歷年公告現值漲幅推算今年（115年 / 2026年）新現值約 ${autoProjection.val.toLocaleString()} 元/㎡（+${autoProjection.pct}%）</strong>並完成套用！若您手邊有地政局查到的 115 年精確數字，也可在下方直接輸入微調：
-          </div>
-        ` : '';
-
         breakdownHtml = `
-          <div class="tax-calc-title">📊 JS 電腦精算引擎｜土地增值稅明細驗算（目前為 2026 版本）</div>
-          ${warningNotice}
-          <div class="no-print" style="background:#eef4fc; padding:10px 12px; border-radius:8px; margin-bottom:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-            <label for="overrideValInput" style="font-weight:700; color:#0f3d7a; font-size:0.9rem;">套用之 115年公告現值 (元/㎡)：</label>
-            <input type="number" id="overrideValInput" value="${effectiveCurrentUnitVal}" style="width:135px; padding:6px 10px; border:1px solid #93c5fd; border-radius:6px; font-size:16px; font-weight:700; color:#0b4a9f;" onchange="recalcWithNewLandVal(this.value)" />
-            <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est3Pct})">+3% (${est3Pct.toLocaleString()})</button>
-            <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est5Pct})">+5% (${est5Pct.toLocaleString()})</button>
-            <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est6Pct})">+6% (${est6Pct.toLocaleString()})</button>
-            <a href="https://www.land.ntpc.gov.tw/cl.aspx?n=10935" target="_blank" rel="noopener noreferrer" style="font-size:0.84rem; color:#0b4a9f; font-weight:700; text-decoration:underline; margin-left:auto;">查新北115年現值 ↗</a>
+          <div class="tax-calc-title">📊 土地增值稅明細驗算（目前為 2026 版本）</div>
+          <div class="no-print" style="background:#eff6ff; padding:12px 14px; border-radius:10px; margin-bottom:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <label for="overrideValInput" style="font-weight:800; color:#0f3d7a; font-size:0.95rem;">套用之 115年公告現值 (元/㎡)：</label>
+            <input type="number" id="overrideValInput" value="${effectiveCurrentUnitVal}" style="width:140px; padding:7px 10px; border:1.5px solid #3b82f6; border-radius:8px; font-size:16px; font-weight:800; color:#07377a;" onchange="recalcWithNewLandVal(this.value)" />
+            <button type="button" class="btn btn-secondary" style="padding:7px 11px; font-size:0.88rem;" onclick="recalcWithNewLandVal(${est3Pct})">+3% (${est3Pct.toLocaleString()})</button>
+            <button type="button" class="btn btn-secondary" style="padding:7px 11px; font-size:0.88rem;" onclick="recalcWithNewLandVal(${est5Pct})">+5% (${est5Pct.toLocaleString()})</button>
+            <button type="button" class="btn btn-secondary" style="padding:7px 11px; font-size:0.88rem;" onclick="recalcWithNewLandVal(${est6Pct})">+6% (${est6Pct.toLocaleString()})</button>
+            <a href="https://www.land.ntpc.gov.tw/cl.aspx?n=10935" target="_blank" rel="noopener noreferrer" style="font-size:0.9rem; color:#0b4a9f; font-weight:800; text-decoration:underline; margin-left:auto;">查新北115年現值 ↗</a>
           </div>
           <div>1. <strong>持分土地面積</strong>：${landTotalM2} ㎡ × (${shareNum} / ${shareDen}) ＝ <strong>${myLandM2.toFixed(4)} ㎡</strong>（約 ${myLandPing.toFixed(3)} 坪）</div>
           <div>2. <strong>115年公告現值總額（${valSourceMode === 'official' ? '謄本現行值' : valSourceMode === 'auto_projected' ? '舊版自動推估115年新現值' : '手動輸入115年新現值'}）</strong>：${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(totalCurrentVal).toLocaleString()} 元</strong></div>
           <div>3. <strong>物價指數（CPI）調整後前次現值 (b)</strong>：前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× CPI <strong>${cpiPct}%</strong> × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(adjustedPrevValB).toLocaleString()} 元</strong></div>
           <div>4. <strong>土地漲價總數額 (a)</strong>：${Math.round(totalCurrentVal).toLocaleString()} − ${Math.round(adjustedPrevValB).toLocaleString()} ＝ <strong>${Math.round(incrementA).toLocaleString()} 元</strong>（漲價倍數：<strong>${multiple.toFixed(2)} 倍</strong>）</div>
           <div>5. <strong>稅率與年資評判</strong>：${bracketName}；${reductionLabel}，實際適用一般稅率 <strong>${(effectiveRate * 100).toFixed(1)}%</strong></div>
-          <div>6. <strong>出售預估稅額（2026 版本試算）</strong>：自用住宅（10%）＝ <strong style="color:#0b4a9f;">${selfUseTax.toLocaleString()} 元（約 ${selfWan} 萬）</strong> ｜ 一般用地 ＝ <strong style="color:#0b4a9f;">${generalTax.toLocaleString()} 元（約 ${genWan} 萬）</strong></div>
+          <div>6. <strong>出售預估稅額（2026 版本試算）</strong>：自用住宅（10%）＝ <strong style="color:#07377a;">${selfUseTax.toLocaleString()}} 元（約 ${selfWan} 萬）</strong> ｜ 一般用地 ＝ <strong style="color:#07377a;">${generalTax.toLocaleString()}} 元（約 ${genWan} 萬）</strong></div>
         `;
       }
 
@@ -893,7 +928,6 @@
         taxBox.style.display = 'block';
         taxBox.innerHTML = calc.breakdownHtml;
       }
-      // 同步更新第三區塊「公告土地現值」欄位裡的防呆註記
       const fpEl = document.getElementById('landFoolproofBadge');
       if (fpEl && calc.foolproofLandNote) {
         fpEl.textContent = calc.foolproofLandNote;
@@ -902,41 +936,67 @@
 
     const SYSTEM_CPI_YEAR = 2026;
 
-    function updateKeyUI(hasKey) {
+    function getCleanApiKey() {
+      const inputEl = document.getElementById('apiKeyInput');
+      const rawVal = inputEl ? inputEl.value : '';
+      const cleaned = rawVal.replace(/\s+/g, '').trim();
+      if (inputEl && rawVal !== cleaned && cleaned.length > 0) {
+        inputEl.value = cleaned;
+      }
+      return cleaned;
+    }
+
+    function onApiKeyInput() {
+      const val = getCleanApiKey();
       const pill = document.getElementById('keyStatus');
-      const drawer = document.getElementById('apiDrawer');
-      const btn = document.getElementById('toggleKeyBtn');
-      if (hasKey) {
+      if (val.length > 10) {
         pill.className = 'api-status-pill';
-        pill.textContent = '✓ 已記憶 Gemini 金鑰（可隨時上傳分析）';
-        drawer.style.display = 'none';
-        btn.textContent = '修改金鑰';
+        pill.textContent = '✓ 已輸入 Gemini 金鑰（可按右側儲存或直接開始解析）';
       } else {
         pill.className = 'api-status-pill unset';
         pill.textContent = '⚠ 尚未設定 Gemini API Key';
-        drawer.style.display = 'flex';
-        btn.textContent = '收合';
+      }
+    }
+
+    function toggleMaskKey() {
+      const inputEl = document.getElementById('apiKeyInput');
+      const btn = document.getElementById('maskToggleBtn');
+      if (inputEl.type === 'password') {
+        inputEl.type = 'text';
+        btn.textContent = '隱藏';
+      } else {
+        inputEl.type = 'password';
+        btn.textContent = '顯示';
+      }
+    }
+
+    function updateKeyUI(hasKey) {
+      const pill = document.getElementById('keyStatus');
+      if (hasKey) {
+        pill.className = 'api-status-pill';
+        pill.textContent = '✓ 已記憶 Gemini 金鑰（可隨時上傳分析）';
+      } else {
+        pill.className = 'api-status-pill unset';
+        pill.textContent = '⚠ 尚未設定 Gemini API Key';
       }
     }
 
     function toggleKeyDrawer() {
       const drawer = document.getElementById('apiDrawer');
-      const btn = document.getElementById('toggleKeyBtn');
-      if (drawer.style.display === 'none') {
-        drawer.style.display = 'flex';
-        btn.textContent = '收合';
-      } else {
-        drawer.style.display = 'none';
-        btn.textContent = '設定／修改金鑰';
-      }
+      const isHidden = window.getComputedStyle(drawer).display === 'none';
+      drawer.style.display = isHidden ? 'flex' : 'none';
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const savedKey = localStorage.getItem('kstudio_gemini_key');
-      if (savedKey) {
-        document.getElementById('apiKeyInput').value = savedKey;
-        updateKeyUI(true);
-      } else {
+      try {
+        const savedKey = (localStorage.getItem('kstudio_gemini_key') || '').replace(/\s+/g, '').trim();
+        if (savedKey) {
+          document.getElementById('apiKeyInput').value = savedKey;
+          updateKeyUI(true);
+        } else {
+          updateKeyUI(false);
+        }
+      } catch (e) {
         updateKeyUI(false);
       }
 
@@ -953,14 +1013,19 @@
     });
 
     function saveApiKey() {
-      const val = document.getElementById('apiKeyInput').value.trim();
-      if (!val) return alert('請先輸入 Gemini API Key');
-      localStorage.setItem('kstudio_gemini_key', val);
+      const val = getCleanApiKey();
+      if (!val) return alert('請先貼上或輸入您的 Gemini API Key');
+      try {
+        localStorage.setItem('kstudio_gemini_key', val);
+      } catch (e) {}
       updateKeyUI(true);
+      alert('已儲存並記憶 Gemini API Key！');
     }
 
     function clearApiKey() {
-      localStorage.removeItem('kstudio_gemini_key');
+      try {
+        localStorage.removeItem('kstudio_gemini_key');
+      } catch (e) {}
       document.getElementById('apiKeyInput').value = '';
       updateKeyUI(false);
     }
@@ -1025,11 +1090,13 @@
     }
 
     async function analyzeDocuments() {
-      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      const apiKey = getCleanApiKey();
       if (!apiKey) {
         document.getElementById('apiDrawer').style.display = 'flex';
-        return alert('請先輸入您的 Gemini API Key！');
+        document.getElementById('apiKeyInput').focus();
+        return alert('請先貼上或輸入您的 Gemini API Key！');
       }
+      try { localStorage.setItem('kstudio_gemini_key', apiKey); } catch (e) {}
       if (selectedFiles.length === 0) return alert('請先上傳至少一份謄本 PDF 或圖片！');
 
       const btn = document.getElementById('analyzeBtn');
@@ -1044,16 +1111,20 @@
 請仔細讀取使用者上傳的所有文件（可能包含土地電傳、建物電傳、正規地政謄本、手機截圖或建物測量成果圖／地籍圖），精確萃取所有原始文字與數值。
 
 【特別重要要求】：
-1. 調閱／查詢時間：請務必完整抓出文件上記載的「查詢時間」，如果有寫出「幾時幾分」（例如：民國114年03月17日 16:21 或 2026-04-24 02:19:21），請一字不漏地完整列出年月日時分！
-2. 原始純數值萃取（numeric 物件）與金融機構自動辨識（極重要）：
+1. 排列順序請嚴格比照電傳／謄本由上而下的自然順序：
+   - 第一區塊：一、建物標示部
+   - 第二區塊：二、建物所有權部
+   - 第三區塊：三、土地標示與所有權部
+   - 第四區塊：四、他項權利部（貸款與私設明細）
+   - 第五區塊：五、建物測量成果圖／格局裝修與地籍圖判讀（若有測量成果圖或地籍圖）
+   請勿把「備註說明」穿插在各欄位中間，所有綜合備註都會統一彙整到報告最底部。
+2. 調閱／查詢時間：請務必完整抓出文件上記載的「查詢時間」，如果有寫出「幾時幾分」（例如：民國114年03月17日 16:21 或 2026-04-24 02:19:21），請一字不漏地完整列出年月日時分！
+3. 原始純數值萃取（numeric 物件）與金融機構自動辨識（極重要）：
    - 所有坪數、屋齡、貸款回推總價、土增稅乘法都將交由網頁端 JavaScript 電腦計算機執行，請務必把謄本上的原始純數字正確填入 numeric 欄位中。
    - 【金融機構自動分辨規則】：請檢視「四、他項權利部」的權利人名稱，**只有權利人為「銀行」、「農會」（含農會信用部）或「信用合作社」時**，才將該筆最高限額抵押權金額填入 bank_first_mortgage_ntd 並將機構名稱填入 bank_institution_name！
    - 若權利人是「自然人（個人姓名）」或「融資公司／資產管理公司／民間私人借貸」，**一律排除不計入 bank_first_mortgage_ntd**（若全為私人借貸則 bank_first_mortgage_ntd 填 0），並在其欄位以 red_warning 標註「⚠ 民間／私人借貸設定（已自動排除，不列入取得總價回推計算）」。
-3. 建物測量成果圖／平面圖判讀（第五區塊）：若上傳檔案中包含建物測量成果圖或平面圖，請除了列出「面寬幾公尺、深度幾公尺」之外，務必在 blue_annotation 中寫明**「如何從圖面邊線標註判別出來的依據」**（例如：「判讀依據：由成果圖平面圖外框尺寸線讀取，臨路／採光側橫向邊長標註為 6.00 公尺（面寬），縱向側邊長標註為 8.50 公尺（深度），主建物面積 6.00×8.50=51.00㎡ 加上陽台邊線尺寸標註（如 6.00×1.00=6.00㎡）與登記面積完全吻合」），讓使用者一眼看懂面寬與深度是從圖上哪幾條邊線判別出來的。
-4. 地籍圖判讀（若有同時上傳地籍圖，請在第五區塊或新增「六、地籍圖臨路與基地條件判讀」）：
-   - 臨路與通行權檢查：檢視目標地號是否直接緊鄰標註「道」字軌或既成道路；若四周皆被私人地號包圍，或與道路之間隔著長條狀殘餘地／水利地，務必以 red_warning 標註「疑似袋地或未直接臨路風險，需確認私設通路持分或指定建築線」。
-   - 基地形狀與角地優勢：判別基地為方正矩形、角地（雙面臨路）、狹長型或畸零地，並結合比例尺估算基地臨路面寬與縱深。
-   - 建物坐落與跨地號核對：比對建物標示部記載的「建物坐落地號」與地籍圖上的地號邊界，檢查是否有跨坐兩筆以上地號、或部分土地未一併移轉的風險。
+4. 建物測量成果圖／平面圖判讀：若上傳檔案中包含建物測量成果圖或平面圖，請除了列出「面寬幾公尺、深度幾公尺」之外，務必在 blue_annotation 中寫明**「如何從圖面邊線標註判別出來的依據」**。
+5. 地籍圖判讀：若有同時上傳地籍圖，請在第五區塊（或第六區塊）判讀臨路與通行權、基地形狀與角地優勢、建物坐落與跨地號核對。
 
 請嚴格以純 JSON 格式回傳（不要包含 \`\`\`json 標記以外的多餘文字），結構如下：
 {
@@ -1085,7 +1156,7 @@
   },
   "sections": [
     {
-      "title": "區塊標題（例如：一、建物標示部、二、建物所有權部、三、土地標示與所有權部、四、他項權利部（貸款與私設明細）、五、建物測量成果圖／格局裝修判讀）",
+      "title": "區塊標題（例如：一、建物標示部、二、建物所有權部、三、土地標示與所有權部、四、他項權利部（貸款與私設明細）、五、建物測量成果圖／格局裝修與地籍圖判讀）",
       "items": [
         {
           "label": "欄位名稱",
@@ -1144,7 +1215,8 @@
         renderReport(result);
       } catch (err) {
         console.error(err);
-        alert('解析發生錯誤：' + err.message + '\n請確認 API Key 是否正確，或檢查網路連線後重試。');
+        alert('解析發生錯誤：' + err.message + '
+請確認 API Key 是否正確，或檢查網路連線後重試。');
       } finally {
         btn.disabled = false;
         loader.style.display = 'none';
@@ -1224,7 +1296,7 @@
 
           let html = `<div class="field-top"><span class="field-label">${item.label}：</span><span class="field-val">${item.value || ''}</span></div>`;
           if (blueText) {
-            html += `<span class="blue-note">👉 ${blueText}</span>`;
+            html += `<span class="blue-note"><span class="blue-tag">深藍標註</span>${blueText}</span>`;
           }
           if (calc.isOldTranscript && item.label && (item.label.includes('公告土地現值') || item.label.includes('公告現值'))) {
             html += `<span id="landFoolproofBadge" class="red-alert" style="background:#fffbeb; border-color:#fcd34d; color:#92400e;">${calc.foolproofLandNote}</span>`;
@@ -1245,7 +1317,7 @@
 
     async function exportJPG() {
       const element = document.getElementById('reportArea');
-      const titleText = document.getElementById('reportTitle').textContent.replace(/[\\/:*?"<>|]/g, '_');
+      const titleText = document.getElementById('reportTitle').textContent.replace(/[\/:*?"<>|]/g, '_');
       const btn = document.getElementById('exportJpgBtn');
       const origText = btn.textContent;
       btn.disabled = true;
@@ -1255,7 +1327,7 @@
         const canvas = await html2canvas(element, {
           scale: 2,
           useCORS: true,
-          backgroundColor: '#f1f5f9',
+          backgroundColor: '#eef2f7',
           ignoreElements: (el) => el.classList && el.classList.contains('no-print')
         });
         const link = document.createElement('a');

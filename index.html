@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>K. Studio | 謄本投資評估與深藍標註看板</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #0f3d7a;
+      --primary-light: #e8f0fe;
+      --accent: #1a56db;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --safe: #047857;
+      --safe-bg: #ecfdf5;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 22px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 12px rgba(15, 61, 122, 0.15);
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      letter-spacing: 0.5px;
+    }
+    .header p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.88;
+    }
+
+    /* Control Panel */
+    .panel {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .panel-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--primary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .api-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+    .api-row input {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #0a2d5c; }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-export {
+      background: #047857;
+      color: #fff;
+    }
+    .btn-export:hover { background: #065f46; }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Upload Zone */
+    .upload-box {
+      border: 2px dashed #93c5fd;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .upload-box:hover, .upload-box.dragover {
+      background: #eff6ff;
+      border-color: var(--accent);
+    }
+    .upload-box p {
+      margin: 6px 0;
+      color: #374151;
+      font-size: 0.95rem;
+    }
+    .upload-box small {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .file-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .file-chip {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .file-chip button {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-weight: bold;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      align-items: center;
+    }
+
+    /* Loading */
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 12px;
+    }
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid #cbd5e1;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Dashboard 4 Cards */
+    #reportArea {
+      display: none;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px 18px;
+      border-top: 4px solid var(--primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .kpi-label {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: #4b5563;
+    }
+
+    /* Risk Card Colors */
+    .risk-high { border-top-color: var(--danger); background: var(--danger-bg); }
+    .risk-high .kpi-value { color: var(--danger); }
+    .risk-med { border-top-color: var(--warn); background: var(--warn-bg); }
+    .risk-med .kpi-value { color: var(--warn); }
+    .risk-low { border-top-color: var(--safe); background: var(--safe-bg); }
+    .risk-low .kpi-value { color: var(--safe); }
+
+    /* Annotated Transcript Output */
+    .transcript-box {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 22px 24px;
+      border: 1px solid #d1d5db;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .transcript-header {
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .transcript-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+    .sec-block {
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .sec-block:last-child { border-bottom: none; margin-bottom: 0; }
+    .sec-title {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      padding: 6px 12px;
+      border-left: 4px solid var(--primary);
+      border-radius: 4px;
+      margin-bottom: 10px;
+      font-size: 0.98rem;
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 8px 18px;
+      font-size: 0.93rem;
+    }
+    .field-item {
+      padding: 3px 0;
+    }
+    .field-label {
+      color: #4b5563;
+      font-weight: 600;
+    }
+
+    /* Foundi-style Deep Blue Bold Annotation */
+    .blue-note {
+      color: #0b4a9f;
+      font-weight: 800;
+    }
+    .red-alert {
+      color: #b91c1c;
+      font-weight: 800;
+      background: #fee2e2;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-top: 2px;
+    }
+
+    /* Floorplan / Survey Box */
+    .survey-note {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .container { padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header no-print">
+      <div>
+        <h1>謄本投資評估與深藍標註看板</h1>
+        <p>支援比房網電傳 PDF、正規地政謄本、仲介手機截圖與建物測量成果圖一鍵解析</p>
+      </div>
+      <div style="font-size:0.82rem; background:rgba(255,255,255,0.15); padding:6px 12px; border-radius:20px;">
+        自動聯網核對最新 CPI 與土地稅法
+      </div>
+    </div>
+
+    <!-- Control & Upload Panel -->
+    <div class="panel no-print">
+      <div class="panel-title">
+        <span>1. 引擎連線與檔案上傳</span>
+        <span id="keyStatus" style="font-size:0.82rem; color:#047857;"></span>
+      </div>
+
+      <div class="api-row">
+        <input type="password" id="apiKeyInput" placeholder="貼上 Gemini API Key（僅儲存在您的本機瀏覽器）" />
+        <button class="btn btn-secondary" onclick="saveApiKey()">記憶金鑰</button>
+        <button class="btn btn-secondary" onclick="clearApiKey()">清除</button>
+      </div>
+
+      <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <input type="file" id="fileInput" multiple accept=".pdf,image/*" style="display:none" onchange="handleFiles(this.files)" />
+        <p><strong>點擊選取檔案，或直接將檔案拖曳至此</strong></p>
+        <small>可一次複選：土地電傳 PDF ＋ 建物電傳 PDF ＋ 測量成果圖／格局圖 ＋ LINE 截圖（JPG / PNG）</small>
+      </div>
+
+      <div class="file-list" id="fileList"></div>
+
+      <div class="action-bar">
+        <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeDocuments()">開始智能解析與深藍標註</button>
+        <button class="btn btn-secondary" onclick="resetAll()">清空重來</button>
+        <button class="btn btn-export" id="exportBtn" style="display:none;" onclick="exportPDF()">下載標註報告 PDF</button>
+      </div>
+
+      <div class="loading" id="loadingIndicator">
+        <div class="spinner"></div>
+        <span id="loadingText">正在讀取謄本、聯網核對最新 CPI 物價指數並計算稅費與債權風險...</span>
+      </div>
+    </div>
+
+    <!-- Report Output Area -->
+    <div id="reportArea">
+      <!-- Top 4 KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">建物總坪數（含公設／附屬）</div>
+          <div class="kpi-value" id="kpiArea">--</div>
+          <div class="kpi-sub" id="kpiAreaSub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">推估屋主取得總價（7～8成）</div>
+          <div class="kpi-value" id="kpiPrice">--</div>
+          <div class="kpi-sub" id="kpiPriceSub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">預估土地增值稅（自用／一般）</div>
+          <div class="kpi-value" id="kpiTax">--</div>
+          <div class="kpi-sub" id="kpiTaxSub">--</div>
+        </div>
+        <div class="kpi-card" id="kpiRiskCard">
+          <div class="kpi-label">私設與預告登記風險燈號</div>
+          <div class="kpi-value" id="kpiRisk">--</div>
+          <div class="kpi-sub" id="kpiRiskSub">--</div>
+        </div>
+      </div>
+
+      <!-- Detailed Annotated Transcript -->
+      <div class="transcript-box" id="printableReport">
+        <div class="transcript-header">
+          <h2 id="reportTitle">謄本深藍色粗體標註明細</h2>
+          <span id="reportMeta" style="font-size:0.84rem; color:#6b7280;"></span>
+        </div>
+
+        <div id="transcriptContent"></div>
+
+        <div style="margin-top:18px; font-size:0.78rem; color:#6b7280; border-top:1px dashed #d1d5db; padding-top:8px;">
+          ※ 註：本報告由系統依據上傳之電傳／謄本資料與財政部最新公告物價指數（CPI）及《土地稅法》第33條公式自動試算；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Designed &amp; Maintained by K. Studio
+    </footer>
+  </div>
+
+  <script>
+    let selectedFiles = [];
+
+    // Load saved API key on startup
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedKey = localStorage.getItem('kstudio_gemini_key');
+      if (savedKey) {
+        document.getElementById('apiKeyInput').value = savedKey;
+        document.getElementById('keyStatus').textContent = '✓ 已載入本機記憶金鑰';
+      }
+    });
+
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      if (!val) return alert('請先輸入 Gemini API Key');
+      localStorage.setItem('kstudio_gemini_key', val);
+      document.getElementById('keyStatus').textContent = '✓ 金鑰已安全儲存在此瀏覽器';
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem('kstudio_gemini_key');
+      document.getElementById('apiKeyInput').value = '';
+      document.getElementById('keyStatus').textContent = '已清除金鑰';
+    }
+
+    // Drag & Drop handlers
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    function handleFiles(files) {
+      for (const file of files) {
+        selectedFiles.push(file);
+      }
+      renderFileList();
+    }
+
+    function removeFile(idx) {
+      selectedFiles.splice(idx, 1);
+      renderFileList();
+    }
+
+    function renderFileList() {
+      const list = document.getElementById('fileList');
+      list.innerHTML = '';
+      selectedFiles.forEach((f, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'file-chip';
+        chip.innerHTML = `<span>${f.name}</span><button onclick="removeFile(${idx})">×</button>`;
+        list.appendChild(chip);
+      });
+    }
+
+    function resetAll() {
+      selectedFiles = [];
+      document.getElementById('fileInput').value = '';
+      renderFileList();
+      document.getElementById('reportArea').style.display = 'none';
+      document.getElementById('exportBtn').style.display = 'none';
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64String = reader.result.split(',')[1];
+          resolve({
+            inlineData: {
+              mimeType: file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'),
+              data: base64String
+            }
+          });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function analyzeDocuments() {
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      if (!apiKey) return alert('請先在上方輸入您的 Gemini API Key！');
+      if (selectedFiles.length === 0) return alert('請先上傳至少一份謄本 PDF 或圖片！');
+
+      const btn = document.getElementById('analyzeBtn');
+      const loader = document.getElementById('loadingIndicator');
+      btn.disabled = true;
+      loader.style.display = 'flex';
+
+      try {
+        const fileParts = await Promise.all(selectedFiles.map(fileToBase64));
+
+        const systemPrompt = `你是一位專精台灣不動產投資、地政謄本判讀、稅務精算與建物測量成果圖分析的資深代書與估價顧問。
+請仔細讀取使用者上傳的所有文件（可能包含土地電傳、建物電傳、正規地政謄本、手機截圖或建物測量成果圖／平面圖），並透過 Google 搜尋確認最新台灣主計總處消費者物價指數（CPI）與現行《土地稅法》第33條規定（含20/30/40年以上長期持有減徵公式）。
+
+請執行以下計算與判讀：
+1. 面積換算：1平方公尺 = 0.3025坪（取小數點後三位），計算主建物、附屬建物（陽台/雨遮）、共有部分（公設比%）及總坪數；土地面積 × 權利範圍 = 持分平方公尺與坪數。
+2. 屋齡計算：依查詢日期或當前日期減去建築完成日期（換算至小數點後一位）。
+3. 銀行設定與取得總價回推：第一順位銀行最高限額抵押權設定金額 ÷ 1.2 = 推估實際貸款金額；再分別除以 0.8（8成）與 0.7（7成），推估屋主取得成交總價區間（萬元）。若為早期取得或無貸款則註明。
+4. 土地增值稅精算（依據最新《土地稅法》第33條與最新主計處CPI指數表）：
+   - 找出當期公告現值、前次移轉現值與前次移轉年月。
+   - 查詢該前次移轉年月對應最新基準的台灣地區消費者物價總指數（%）。
+   - 調整後前次現值 b = 前次現值 × (CPI/100) × 持分面積。
+   - 漲價總數額 a = 當期公告現值總額 - b。
+   - 自用住宅稅額 = a × 10%。
+   - 一般用地稅額：依漲價倍數 (a/b) 判斷第一/二/三級稅率（20%/30%/40%），並依持有年限（滿20年減徵超額20%、滿30年減徵30%、滿40年減徵40%）套用速算公式計算。
+5. 私設與限制登記風險掃描：檢查是否有自然人／融資公司二三胎設定、流抵約定、高額違約金、預告登記、查封或假扣押。
+6. 測量成果圖／平面圖檢視（若有上傳）：判讀面寬與深度尺寸、格局方正度、陽台位置、有無外推或夾層/補測記錄等裝修與法規重點。
+
+請嚴格以純 JSON 格式回傳（不要包含 \`\`\`json 標記以外的多餘文字），結構如下：
+{
+  "address_title": "完整門牌與建號/地號標題",
+  "meta_info": "查詢時間與資料來源摘要",
+  "kpi": {
+    "total_ping": "例如：31.03 坪",
+    "total_ping_sub": "主22.69坪 + 陽台3.01坪 + 公設5.34坪 (公設17.2%)",
+    "est_price": "例如：710萬 ~ 812萬",
+    "est_price_sub": "一胎設定682萬 (推估貸款568萬)",
+    "lvit_tax": "自用 33.8萬 / 一般 95.0萬",
+    "lvit_tax_sub": "前次74年09月 (CPI 195.1% / 持有逾40年減徵)",
+    "risk_level": "high 或 med 或 low",
+    "risk_title": "例如：高風險（私設+預告登記） 或 正常（僅銀行一胎）",
+    "risk_sub": "簡述私設金額、流抵約定或預告登記狀況"
+  },
+  "sections": [
+    {
+      "title": "區塊標題（例如：一、建物標示部、二、建物所有權部、三、土地標示與所有權部、四、他項權利部（貸款與私設明細）、五、建物測量成果圖／格局裝修判讀）",
+      "items": [
+        {
+          "label": "欄位名稱",
+          "value": "原始謄本數值",
+          "blue_annotation": "深藍色粗體加註換算結果（無則留空字串）",
+          "red_warning": "紅色警示文字（僅針對私設、流抵、預告登記、違建風險填寫，無則留空字串）"
+        }
+      ]
+    }
+  ]
+}`;
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: systemPrompt },
+                ...fileParts
+              ]
+            }],
+            tools: [{ googleSearch: {} }],
+            generationConfig: {
+              temperature: 0.1
+            }
+          })
+        });
+
+        const data = await response.json();
+        if (data.error) {
+          throw new Error(data.error.message || 'API 呼叫失敗');
+        }
+
+        let rawText = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+        rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const result = JSON.parse(rawText);
+
+        renderReport(result);
+      } catch (err) {
+        console.error(err);
+        alert('解析發生錯誤：' + err.message + '\n請確認 API Key 是否正確，或檢查網路連線後重試。');
+      } finally {
+        btn.disabled = false;
+        loader.style.display = 'none';
+      }
+    }
+
+    function renderReport(data) {
+      document.getElementById('reportArea').style.display = 'block';
+      document.getElementById('exportBtn').style.display = 'inline-block';
+
+      document.getElementById('reportTitle').textContent = data.address_title || '謄本深藍色粗體標註明細';
+      document.getElementById('reportMeta').textContent = data.meta_info || '';
+
+      // Populate 4 KPI Cards
+      const kpi = data.kpi || {};
+      document.getElementById('kpiArea').textContent = kpi.total_ping || '--';
+      document.getElementById('kpiAreaSub').textContent = kpi.total_ping_sub || '';
+
+      document.getElementById('kpiPrice').textContent = kpi.est_price || '--';
+      document.getElementById('kpiPriceSub').textContent = kpi.est_price_sub || '';
+
+      document.getElementById('kpiTax').textContent = kpi.lvit_tax || '--';
+      document.getElementById('kpiTaxSub').textContent = kpi.lvit_tax_sub || '';
+
+      const riskCard = document.getElementById('kpiRiskCard');
+      riskCard.className = 'kpi-card';
+      if (kpi.risk_level === 'high') riskCard.classList.add('risk-high');
+      else if (kpi.risk_level === 'med') riskCard.classList.add('risk-med');
+      else riskCard.classList.add('risk-low');
+
+      document.getElementById('kpiRisk').textContent = kpi.risk_title || '--';
+      document.getElementById('kpiRiskSub').textContent = kpi.risk_sub || '';
+
+      // Populate Sections
+      const container = document.getElementById('transcriptContent');
+      container.innerHTML = '';
+
+      (data.sections || []).forEach(sec => {
+        const block = document.createElement('div');
+        block.className = 'sec-block';
+
+        const title = document.createElement('div');
+        title.className = 'sec-title';
+        title.textContent = sec.title;
+        block.appendChild(title);
+
+        const grid = document.createElement('div');
+        grid.className = 'field-grid';
+
+        (sec.items || []).forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'field-item';
+
+          let html = `<span class="field-label">${item.label}：</span><span>${item.value || ''}</span>`;
+          if (item.blue_annotation) {
+            html += ` <span class="blue-note">（${item.blue_annotation}）</span>`;
+          }
+          if (item.red_warning) {
+            html += `<br><span class="red-alert">⚠ ${item.red_warning}</span>`;
+          }
+          div.innerHTML = html;
+          grid.appendChild(div);
+        });
+
+        block.appendChild(grid);
+        container.appendChild(block);
+      });
+
+      document.getElementById('reportArea').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function exportPDF() {
+      const element = document.getElementById('reportArea');
+      const titleText = document.getElementById('reportTitle').textContent.replace(/[\\/:*?"<>|]/g, '_');
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: `${titleText}_深藍標註評估報告.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+  </script>
+</body>
+</html>

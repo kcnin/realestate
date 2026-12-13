@@ -528,13 +528,13 @@
         <p>支援電傳、謄本、建物測量成果圖與地籍圖解析(PDF,JPEG適用)</p>
       </div>
       <div class="year-badge" id="yearBadge">
-        適用年度：2026 年（民國 115 年）CPI 基準
+        2026 版本（每年可用，跨年請更新）
       </div>
     </div>
 
     <!-- Auto Year Expiration Alert (Triggers in 2027+) -->
     <div class="year-banner" id="yearExpiredBanner">
-      ⚠ 年度更新提醒：目前系統日期已進入 <span id="currentSystemYearText"></span> 年！本網頁內建的土增稅物價指數（CPI）基準為 <strong>2026 年（民國 115 年）</strong>版本，每年 1 月公告現值與 CPI 基期會調整，請更新最新年度 CPI 基準表以確保土增稅試算精準。
+      ⚠ 年度更新提醒：目前系統日期已進入 <span id="currentSystemYearText"></span> 年！本系統每年皆可使用，目前內建為 <strong>2026 版本</strong>基準；每年 1 月公告現值與 CPI 基期調整後，更新最新年度基準即可繼續精算土增稅。
     </div>
 
     <!-- Control & Upload Panel -->
@@ -603,7 +603,7 @@
           <div class="kpi-sub" id="kpiPriceSub">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">③ 預估土地增值稅（2026 / 115年基準）</div>
+          <div class="kpi-label">③ 預估土地增值稅（2026 版本試算）</div>
           <div class="kpi-value" id="kpiTax">--</div>
           <div class="kpi-sub" id="kpiTaxSub">--</div>
         </div>
@@ -621,7 +621,7 @@
       <div class="tax-calc-box" id="taxBreakdownBox" style="display:none;"></div>
 
       <div class="disclaimer">
-        ※ 註：本報告由系統擷取謄本原始欄位後，透過 JavaScript 精算引擎依據 2026 年（民國 115 年）最新台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動運算；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
+        ※ 註：本系統每年皆可使用（目前為 2026 版本），由 JavaScript 精算引擎依據台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動試算土增稅；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
       </div>
     </div>
 
@@ -845,7 +845,7 @@
         ` : '';
 
         breakdownHtml = `
-          <div class="tax-calc-title">📊 JS 電腦精算引擎｜2026年（115年）土地增值稅明細驗算</div>
+          <div class="tax-calc-title">📊 JS 電腦精算引擎｜土地增值稅明細驗算（目前為 2026 版本）</div>
           ${warningNotice}
           <div class="no-print" style="background:#eef4fc; padding:10px 12px; border-radius:8px; margin-bottom:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
             <label for="overrideValInput" style="font-weight:700; color:#0f3d7a; font-size:0.9rem;">套用之 115年公告現值 (元/㎡)：</label>
@@ -860,7 +860,7 @@
           <div>3. <strong>物價指數（CPI）調整後前次現值 (b)</strong>：前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× CPI <strong>${cpiPct}%</strong> × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(adjustedPrevValB).toLocaleString()} 元</strong></div>
           <div>4. <strong>土地漲價總數額 (a)</strong>：${Math.round(totalCurrentVal).toLocaleString()} − ${Math.round(adjustedPrevValB).toLocaleString()} ＝ <strong>${Math.round(incrementA).toLocaleString()} 元</strong>（漲價倍數：<strong>${multiple.toFixed(2)} 倍</strong>）</div>
           <div>5. <strong>稅率與年資評判</strong>：${bracketName}；${reductionLabel}，實際適用一般稅率 <strong>${(effectiveRate * 100).toFixed(1)}%</strong></div>
-          <div>6. <strong>2026年出售預估稅額</strong>：自用住宅（10%）＝ <strong style="color:#0b4a9f;">${selfUseTax.toLocaleString()} 元（約 ${selfWan} 萬）</strong> ｜ 一般用地 ＝ <strong style="color:#0b4a9f;">${generalTax.toLocaleString()} 元（約 ${genWan} 萬）</strong></div>
+          <div>6. <strong>出售預估稅額（2026 版本試算）</strong>：自用住宅（10%）＝ <strong style="color:#0b4a9f;">${selfUseTax.toLocaleString()} 元（約 ${selfWan} 萬）</strong> ｜ 一般用地 ＝ <strong style="color:#0b4a9f;">${generalTax.toLocaleString()} 元（約 ${genWan} 萬）</strong></div>
         `;
       }
 
@@ -945,7 +945,7 @@
         const badge = document.getElementById('yearBadge');
         badge.style.background = '#dc2626';
         badge.style.borderColor = '#fecaca';
-        badge.textContent = `⚠ 適用 2026 年基準（已跨至 ${nowYear} 年，請更新）`;
+        badge.textContent = `⚠ 2026 版本提醒：目前已進入 ${nowYear} 年，建議更新最新年度 CPI 基準`;
 
         document.getElementById('currentSystemYearText').textContent = `${nowYear}（民國 ${nowYear - 1911}）`;
         document.getElementById('yearExpiredBanner').style.display = 'block';

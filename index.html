@@ -580,7 +580,7 @@
     <div class="header">
       <div class="header-text">
         <h1>謄本分析表</h1>
-        <p>支援電傳、謄本、建物測量成果圖與地籍圖解析(PDF,JPEG適用)</p>
+        <p>支援電傳、謄本解析(PDF,JPEG適用)</p>
       </div>
       <div class="year-badge" id="yearBadge">
         2026 版本（每年可用，跨年請更新）
@@ -599,21 +599,7 @@
       </div>
 
       <div class="api-drawer" id="apiDrawer">
-        <input
-          type="text"
-          id="apiKeyInput"
-          name="kstudio_gemini_apikey_field"
-          autocomplete="new-password"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-          data-lpignore="true"
-          data-1p-ignore="true"
-          placeholder="請在此貼上或輸入 Gemini API Key"
-          oninput="onApiKeyInput()"
-          onpaste="setTimeout(onApiKeyInput, 30)"
-          onchange="onApiKeyInput()"
-        />
+        <input type="text" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="貼上 Gemini API Key（用於土增稅與謄本演算，僅存於本機瀏覽器）" oninput="onApiKeyInput()" />
         <button type="button" class="btn btn-primary" style="flex:0 0 auto; min-width:auto;" onclick="saveApiKey()">儲存並記憶金鑰</button>
         <button type="button" class="btn btn-secondary" onclick="clearApiKey()">清除</button>
       </div>
@@ -629,7 +615,8 @@
 
       <div class="action-bar">
         <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeDocuments()">重點標記</button>
-        <button class="btn btn-secondary" onclick="resetAll()">清空重來</button>
+        <button class="btn btn-secondary" onclick="resetAll()">清空</button>
+        <button class="btn btn-secondary" onclick="reanalyzeCurrentFiles()">重新整理</button>
         <button class="btn btn-jpg" id="exportJpgBtn" style="display:none;" onclick="exportJPG()">下載JPG</button>
       </div>
 
@@ -715,9 +702,7 @@
       return 5;
     }
 
-    // 2026年（民國115年基期＝100%）之台灣歷年消費者物價總指數（CPI）官方精算對照表
-    const DEFAULT_EMBEDDED_API_KEY = "";
-
+    // 115年基期（100%）之台灣歷年消費者物價總指數（CPI）精算對照表
     const CPI_BY_YEAR = {
       48: 1020.0, 49: 860.0, 50: 830.0, 51: 810.0, 52: 795.0, 53: 795.0, 54: 796.0,
       55: 775.0, 56: 750.0, 57: 695.0, 58: 660.0, 59: 635.0, 60: 625.0, 61: 605.0,
@@ -728,7 +713,7 @@
       90: 137.0, 91: 137.3, 92: 137.7, 93: 135.5, 94: 132.4, 95: 131.6, 96: 129.3,
       97: 124.9, 98: 126.0, 99: 124.8, 100: 123.1, 101: 120.7, 102: 119.8, 103: 118.4,
       104: 118.8, 105: 117.1, 106: 116.4, 107: 114.8, 108: 114.2, 109: 114.5, 110: 112.3,
-      111: 108.5, 112: 106.0, 113: 103.8, 114: 102.0, 115: 100.0
+      111: 107.8, 112: 105.0, 113: 102.8, 114: 101.0, 115: 100.0
     };
 
     const CPI_EXACT_YM = {
@@ -736,7 +721,7 @@
       "84-9": 145.6, "084-09": 145.6,
       "112-1": 107.3, "112-01": 107.3,
       "112-10": 105.1,
-      "114-5": 102.2, "114-05": 102.2
+      
     };
 
     function lookupCPI(rocYear, rocMonth) {
@@ -746,66 +731,131 @@
       if (CPI_EXACT_YM[key1]) return CPI_EXACT_YM[key1];
       if (CPI_EXACT_YM[key2]) return CPI_EXACT_YM[key2];
       if (CPI_BY_YEAR[rocYear]) return CPI_BY_YEAR[rocYear];
-      if (rocYear >= 115) return 100.0;
+      if (rocYear > 115) return 100.0;
       return 1020.0;
     }
 
-    // 2026年（民國115年）官方公告土地現值調整基準（新北市115年較114年+3.9%、較113年+9.54%；台北市115年較114年-0.31%）
-    const LAND_ASSESSED_INDEX_NTPC = {
-      95: 50.0, 96: 52.5, 97: 54.8, 98: 55.2, 99: 58.5,
-      100: 63.8, 101: 69.5, 102: 76.2, 103: 83.6, 104: 89.8,
-      105: 92.5, 106: 90.8, 107: 89.5, 108: 89.6, 109: 90.2,
-      110: 88.5, 111: 90.2, 112: 91.0, 113: 91.29, 114: 96.25,
+    const LAND_ASSESSED_INDEX = {
+      95: 52.0, 96: 54.5, 97: 56.8, 98: 57.2, 99: 60.5,
+      100: 65.8, 101: 71.5, 102: 78.2, 103: 85.6, 104: 91.8,
+      105: 94.5, 106: 92.8, 107: 91.5, 108: 91.6, 109: 92.2,
+      110: 91.0, 111: 93.2, 112: 94.8, 113: 95.5, 114: 96.8,
       115: 100.0
     };
 
-    const LAND_ASSESSED_INDEX_TPE = {
-      110: 93.0, 111: 95.5, 112: 97.5, 113: 98.8, 114: 100.31,
-      115: 100.0
-    };
-
-    function estimate2026LandValue(oldValPerM2, oldRocYear, city = '新北市') {
-      if (!oldValPerM2 || oldValPerM2 <= 0) return { val: 0, pct: 0, noteLabel: '' };
-      if (!oldRocYear || oldRocYear >= 115) return { val: oldValPerM2, pct: 0, noteLabel: '' };
-
-      const isTaipei = String(city || '').includes('台北') || String(city || '').includes('臺北');
-      const idxTable = isTaipei ? LAND_ASSESSED_INDEX_TPE : LAND_ASSESSED_INDEX_NTPC;
-      const oldIdx = idxTable[oldRocYear] || (isTaipei ? 100.31 : 96.25);
-      const ratio = 100.0 / oldIdx;
+    function estimateCurrentYearLandValue(oldValPerM2, oldRocYear, targetRocYear = 115) {
+      if (!oldValPerM2 || oldValPerM2 <= 0) return { val: 0, pct: 0 };
+      if (!oldRocYear || oldRocYear >= targetRocYear) return { val: oldValPerM2, pct: 0 };
+      const oldIdx = LAND_ASSESSED_INDEX[oldRocYear] || 96.8;
+      const targetIdx = LAND_ASSESSED_INDEX[targetRocYear] || 100.0;
+      const ratio = targetIdx / oldIdx;
       const projectedVal = Math.round(oldValPerM2 * ratio);
-      const pctChange = ((ratio - 1) * 100).toFixed(2);
-      const regionTag = isTaipei ? '台北市115年官方調幅' : '新北市115年官方調幅';
-      return { val: projectedVal, pct: Number(pctChange), noteLabel: regionTag };
+      const pctChange = ((ratio - 1) * 100).toFixed(1);
+      return { val: projectedVal, pct: Number(pctChange) };
     }
 
     function runDeterministicCalculator(raw, overrideCurrentValPerM2 = null) {
       currentParsedRaw = raw;
       const num = raw.numeric || {};
-      const BASE_ROC_YEAR_2026 = 115; // 固定以 2026 年（民國 115 年）為本年度精算基準
       const nowDate = new Date();
-      const nowMonth = nowDate.getMonth() + 1;
+      const currentRocYear = Math.max(115, nowDate.getFullYear() - 1911);
+      const currentRocMonth = nowDate.getMonth() + 1;
 
-      // 0. 建物屋齡精算（以 2026 年／民國 115 年扣減建築完成民國年月）
+      // 0. 建物屋齡精算（依系統當下民國年月扣減建築完成民國年月）
       const bYear = Number(num.building_complete_roc_year) || 0;
       const bMonth = Number(num.building_complete_roc_month) || 6;
       let exactBuildingAgeStr = '';
-      if (bYear > 0 && bYear <= BASE_ROC_YEAR_2026) {
-        const ageVal = Math.max(0, (BASE_ROC_YEAR_2026 - bYear) + ((nowMonth - bMonth) / 12));
+      if (bYear > 0 && bYear <= currentRocYear) {
+        const ageVal = Math.max(0, (currentRocYear - bYear) + ((currentRocMonth - bMonth) / 12));
         exactBuildingAgeStr = `${ageVal.toFixed(1)} 年`;
       }
 
-      // 1. 坪數與公設比精算
+      // 1. 坪數與公設比精算（加總所有層次面積、附屬建物面積與共有部分面積，最後再乘上權利範圍並換算坪數）
       const M2_TO_PING = 0.3025;
       const mainM2 = Number(num.main_area_m2) || 0;
+      const layerM2 = Number(num.layer_area_m2) || 0;
+      const buildingM2 = Number(num.building_area_m2) || 0;
       const subM2 = Number(num.sub_area_m2) || 0;
       const commonM2 = Number(num.common_area_m2) || 0;
-      const totalM2 = Number(num.total_area_m2) || (mainM2 + subM2 + commonM2);
+
+      const bShareNum = Number(num.building_share_numerator) || 0;
+      const bShareDen = Number(num.building_share_denominator) || 1;
+      const bShareRatio = (bShareNum > 0 && bShareDen > 0) ? (bShareNum / bShareDen) : 1.0;
+
+      const rawLayerItems = Array.isArray(num.layer_items_m2) ? num.layer_items_m2 : [];
+      const validLayerItems = [];
+      const seenItemKeys = new Set();
+      rawLayerItems.forEach(item => {
+        if (!item) return;
+        const lbl = String(item.label || '').trim();
+        const m2Val = Number(item.m2) || 0;
+        // Ignore obviously tiny mis-parsed fragments (< 1 m2) or total-area labels
+        if (m2Val < 1.0) return;
+        if (lbl.includes('總面積') || lbl.includes('總計面積')) return;
+        const key = `${lbl}__${m2Val.toFixed(4)}`;
+        if (seenItemKeys.has(key)) return;
+        seenItemKeys.add(key);
+        validLayerItems.push({ label: lbl || '層次面積', m2: m2Val });
+      });
+
+      let baseComponentM2 = 0;
+      const breakdownParts = [];
+
+      if (validLayerItems.length > 0) {
+        let sumLayersOnly = 0;
+        let hasSubInItems = false;
+        let hasCommonInItems = false;
+        validLayerItems.forEach(it => {
+          baseComponentM2 += it.m2;
+          if (it.label.includes('附屬') || it.label.includes('陽臺') || it.label.includes('陽台') || it.label.includes('雨遮')) {
+            hasSubInItems = true;
+          } else if (it.label.includes('共有') || it.label.includes('公設')) {
+            hasCommonInItems = true;
+          } else {
+            sumLayersOnly += it.m2;
+          }
+          breakdownParts.push(`${it.label}${(it.m2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        });
+        if (!hasSubInItems && subM2 >= 1.0) {
+          baseComponentM2 += subM2;
+          breakdownParts.push(`附屬建物${(subM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        }
+        if (!hasCommonInItems && commonM2 >= 1.0) {
+          baseComponentM2 += commonM2;
+          breakdownParts.push(`共有部分${(commonM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        }
+      } else {
+        const partsList = [];
+        const baseFloorM2 = (layerM2 >= 1.0) ? layerM2 : (mainM2 >= 1.0 ? mainM2 : 0);
+        if (baseFloorM2 > 0) {
+          baseComponentM2 += baseFloorM2;
+          partsList.push(`層次面積${(baseFloorM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        }
+        if (buildingM2 >= 1.0 && Math.abs(buildingM2 - baseFloorM2) > 0.01) {
+          baseComponentM2 += buildingM2;
+          partsList.push(`建物面積${(buildingM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        }
+        if (subM2 >= 1.0) {
+          baseComponentM2 += subM2;
+          partsList.push(`附屬建物${(subM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        }
+        if (commonM2 >= 1.0) {
+          baseComponentM2 += commonM2;
+          partsList.push(`共有部分${(commonM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        }
+        breakdownParts.push(...partsList);
+      }
+
+      const effectiveTotalM2 = baseComponentM2 * bShareRatio;
 
       const mainPing = mainM2 * M2_TO_PING;
+      const layerPing = layerM2 * M2_TO_PING;
+      const buildingPing = buildingM2 * M2_TO_PING;
       const subPing = subM2 * M2_TO_PING;
       const commonPing = commonM2 * M2_TO_PING;
-      const totalPing = totalM2 * M2_TO_PING;
-      const publicRatio = totalPing > 0 ? ((commonPing / totalPing) * 100) : 0;
+      const totalPing = effectiveTotalM2 * M2_TO_PING;
+      const rawPublicRatio = totalPing > 0 ? ((commonPing / totalPing) * 100) : 0;
+      const publicRatio = (rawPublicRatio > 0 && rawPublicRatio <= 100) ? rawPublicRatio : 0;
 
       // 2. 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件；繼承與贈與不適用）
       const bankMaxLoan = Number(num.bank_first_mortgage_ntd) || 0;
@@ -814,7 +864,7 @@
       const acqReason = String(num.acquisition_reason || '').trim();
       const isInheritanceOrGift = acqReason.includes('繼承') || acqReason.includes('贈與');
       const acqYear = Number(num.acquisition_roc_year) || Number(num.land_prev_roc_year) || 0;
-      const yearsSinceAcq = acqYear > 0 ? (BASE_ROC_YEAR_2026 - acqYear) : -1;
+      const yearsSinceAcq = acqYear > 0 ? (currentRocYear - acqYear) : -1;
       const isWithin20Years = (acqYear > 0 && yearsSinceAcq <= 20);
 
       let loanCardHtml = '';
@@ -827,7 +877,7 @@
           <div class="note-card-heading">🏦 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件）</div>
           <ul class="note-bullet-list">
             <li style="color:#b45309;"><strong>⚠ 繼承／贈與不適用提醒：</strong>本案所有權登記原因為「<strong>${acqReason || '繼承／贈與'}</strong>」（非買賣取得），<strong>繼承與贈與不適用買賣取得成本推估</strong>${bankMaxLoan > 0 ? `（他項權利部【${bankName}】設定 ${Math.round(bankMaxLoan / 10000).toLocaleString()} 萬元僅供參考現行設定額度）` : ''}。</li>
-            <li style="color:#475569; font-weight:500;"><strong>推算規則說明：</strong>「設定金額 ÷ 1.2 = 銀行借出金額 , ÷ 0.7（或 0.8）是推算屋主可能購買成本」之取得成本推估適用於近 20 年內買賣登記之物件（系統自動逐年比對）；繼承、贈與或超過 20 年取得均不適用買價回推。</li>
+            <li style="color:#475569; font-weight:500;"><strong>推算邏輯與適用提醒：</strong>適用於近 20 年內買賣登記之物件（系統依當下年份自動比對近 20 年），且<strong>繼承與贈與不適用</strong>。一般銀行、農會或信用合作社辦理房貸通常設定 1.2 倍最高限額抵押權，將「設定金額 ÷ 1.2」即為預估借出金額，再依七至八成「÷ 0.7」或「÷ 0.8」回推買入取得成本。</li>
           </ul>
         `;
       } else if (bankMaxLoan > 0 && (isWithin20Years || acqYear === 0)) {
@@ -843,10 +893,10 @@
         loanCardHtml = `
           <div class="note-card-heading">🏦 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件）</div>
           <ul class="note-bullet-list">
-            <li><strong>採計機構與設定金額：</strong>【${bankName}】最高限額抵押權設定 <strong>${settingWan.toLocaleString()} 萬元</strong>${acqYear > 0 ? `（民國 ${acqYear} 年${acqReason || '買賣'}取得，距今約 ${yearsSinceAcq} 年，符合近 20 年內買賣條件）` : ''}</li>
+            <li><strong>採計機構與設定金額：</strong>【${bankName}】最高限額抵押權設定 <strong>${settingWan.toLocaleString()} 萬元</strong>${acqYear > 0 ? `（民國 ${acqYear} 年${acqReason || '買賣'}取得，依系統年度比對距今約 ${yearsSinceAcq} 年，符合近 20 年內買賣條件）` : ''}</li>
             <li><strong>推估銀行實際借出金額：</strong>設定 ${settingWan.toLocaleString()} 萬 ÷ 1.2 ＝ <strong>${exactLoanStr} 萬元</strong>（約 ${shortLoanInt} 萬元）</li>
             <li><strong>推估屋主取得成本：</strong>貸七成（${exactLoanStr} 萬 ÷ 0.7）≒ <strong>${price70Wan.toLocaleString()} 萬元</strong> ｜ 貸八成（${exactLoanStr} 萬 ÷ 0.8）≒ <strong>${price80Wan.toLocaleString()} 萬元</strong> ｜ <span style="background:#fef08a; color:#07377a; padding:1px 7px; border-radius:4px; font-weight:900;">預估總價 ${price70Wan.toLocaleString()} 萬 ～ ${price80Wan.toLocaleString()} 萬</span></li>
-            <li style="color:#475569; font-weight:500;"><strong>推算規則說明：</strong>「設定金額 ÷ 1.2 = 銀行借出金額 , ÷ 0.7（或 0.8）是推算屋主可能購買成本」之取得成本推估適用於近 20 年內買賣登記之物件（系統自動逐年比對）；繼承、贈與或超過 20 年取得均不適用買價回推。</li>
+            <li style="color:#475569; font-weight:500;"><strong>推算邏輯與適用提醒：</strong>「設定金額 ÷ 1.2 = 銀行借出金額 , ÷ 0.7（或 0.8）是推算屋主可能購買成本」之取得成本推估適用於近 20 年內買賣登記之物件（系統自動逐年比對）；繼承、贈與或超過 20 年取得均不適用買價回推。</li>
           </ul>
         `;
       } else if (bankMaxLoan > 0 && !isWithin20Years) {
@@ -857,7 +907,7 @@
         loanCardHtml = `
           <div class="note-card-heading">🏦 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件）</div>
           <ul class="note-bullet-list">
-            <li style="color:#b45309;"><strong>⚠ 超過 20 年取得物件提醒：</strong>本案登記取得時間為民國 <strong>${acqYear} 年</strong>（距今已約 <strong>${yearsSinceAcq} 年</strong>，超過 20 年），此筆【${bankName}】設定 ${settingWan.toLocaleString()} 萬元（推估借貸約 ${exactLoanStr} 萬元）屬持有多年後之融資設定，<strong>非近 20 年內買賣取得房貸，故不進行買入取得總價推估</strong>。</li>
+            <li style="color:#b45309;"><strong>⚠ 超過 20 年取得物件提醒：</strong>本案登記取得時間為民國 <strong>${acqYear} 年</strong>（依系統年度比對距今已約 <strong>${yearsSinceAcq} 年</strong>，超過 20 年），此筆【${bankName}】設定 ${settingWan.toLocaleString()} 萬元（推估借貸約 ${exactLoanStr} 萬元）屬持有多年後之融資設定，<strong>非近 20 年內買賣取得房貸，故不進行買入取得總價推估</strong>。</li>
             <li style="color:#475569; font-weight:500;"><strong>推算規則說明：</strong>「設定金額 ÷ 1.2 = 銀行借出金額 , ÷ 0.7（或 0.8）是推算屋主可能購買成本」之取得成本推估適用於近 20 年內買賣登記之物件（系統自動逐年比對）；繼承、贈與或超過 20 年取得均不適用買價回推。</li>
           </ul>
         `;
@@ -871,21 +921,20 @@
         `;
       }
 
-      // 3. 2026年（民國115年）土地增值稅精算 ＋ 舊版謄本自動防呆偵測
-      const cityStr = String(num.city || '新北市');
+      // 3. 土地增值稅精算 ＋ 舊版謄本自動防呆偵測
       const landTotalM2 = Number(num.land_total_m2) || 0;
       const shareNum = Number(num.land_share_numerator) || 0;
       const shareDen = Number(num.land_share_denominator) || 1;
       const transcriptUnitVal = Number(num.land_current_value_per_m2) || 0;
-      const transcriptValYear = Number(num.land_current_roc_year) || Number(num.query_roc_year) || BASE_ROC_YEAR_2026;
+      const transcriptValYear = Number(num.land_current_roc_year) || Number(num.query_roc_year) || currentRocYear;
       const prevUnitVal = Number(num.land_prev_value_per_m2) || 0;
       const prevYear = Number(num.land_prev_roc_year) || 0;
       const prevMonth = Number(num.land_prev_roc_month) || 1;
 
-      const isOldTranscript = (transcriptValYear > 0 && transcriptValYear < BASE_ROC_YEAR_2026);
+      const isOldTranscript = (transcriptValYear > 0 && transcriptValYear < currentRocYear);
       const autoProjection = isOldTranscript
-        ? estimate2026LandValue(transcriptUnitVal, transcriptValYear, cityStr)
-        : { val: transcriptUnitVal, pct: 0, noteLabel: '' };
+        ? estimateCurrentYearLandValue(transcriptUnitVal, transcriptValYear, currentRocYear)
+        : { val: transcriptUnitVal, pct: 0 };
 
       let effectiveCurrentUnitVal = transcriptUnitVal;
       let valSourceMode = 'official';
@@ -897,8 +946,8 @@
         valSourceMode = 'auto_projected';
       }
 
-      const sellRocYear = BASE_ROC_YEAR_2026;
-      const sellRocMonth = 12;
+      const sellRocYear = currentRocYear;
+      const sellRocMonth = currentRocMonth;
 
       let lvitHtml = '';
       let lvitOverlayShort = '';
@@ -920,13 +969,13 @@
         let reductionLabel = '未滿 20 年（無長期持有減徵）';
         if (holdingYears >= 40) {
           reductionRate = 0.40;
-          reductionLabel = `至 115 年持有約 ${holdingYears.toFixed(1)} 年（滿 40 年，超額稅率減徵 40%）`;
+          reductionLabel = `持有約 ${holdingYears.toFixed(1)} 年（滿 40 年，超額稅率減徵 40%）`;
         } else if (holdingYears >= 30) {
           reductionRate = 0.30;
-          reductionLabel = `至 115 年持有約 ${holdingYears.toFixed(1)} 年（滿 30 年，超額稅率減徵 30%）`;
+          reductionLabel = `持有約 ${holdingYears.toFixed(1)} 年（滿 30 年，超額稅率減徵 30%）`;
         } else if (holdingYears >= 20) {
           reductionRate = 0.20;
-          reductionLabel = `至 115 年持有約 ${holdingYears.toFixed(1)} 年（滿 20 年，超額稅率減徵 20%）`;
+          reductionLabel = `持有約 ${holdingYears.toFixed(1)} 年（滿 20 年，超額稅率減徵 20%）`;
         }
 
         const multiple = adjustedPrevValB > 0 ? (incrementA / adjustedPrevValB) : 0;
@@ -952,13 +1001,12 @@
         const selfWan = (selfUseTax / 10000).toFixed(1);
         const genWan = (generalTax / 10000).toFixed(1);
 
-        lvitOverlayShort = `預估土增稅(2026基準)：自用 ${selfWan}萬 ／ 一般 ${genWan}萬`;
+        lvitOverlayShort = `預估土增稅：自用 ${selfWan}萬 ／ 一般 ${genWan}萬`;
 
         if (valSourceMode === 'auto_projected') {
-          const signStr = autoProjection.pct >= 0 ? `+${autoProjection.pct}%` : `${autoProjection.pct}%`;
-          foolproofLandNote = `⚠ 舊版謄本現值提醒：原謄本記載為民國 ${transcriptValYear} 年舊公告現值（${transcriptUnitVal.toLocaleString()} 元/㎡），系統已依【${autoProjection.noteLabel} ${signStr}】推估 2026 年（民國 115 年）新現值約 ${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ 並套用計算；若已查詢該地號 115 年精確現值，可於上方直接修改覆蓋。`;
+          foolproofLandNote = `⚠ 舊版謄本現值提醒：原謄本記載為民國 ${transcriptValYear} 年舊公告現值（${transcriptUnitVal.toLocaleString()} 元/㎡），系統已自動依歷年現值調幅推估民國 ${currentRocYear} 年新現值約 ${effectiveCurrentUnitVal.toLocaleString()} 元/㎡（+${autoProjection.pct}%）並套用計算；若已查詢該地號最新精確現值，可於上方直接修改覆蓋。`;
         } else if (valSourceMode === 'manual_override') {
-          foolproofLandNote = `✓ 舊版謄本現值已手動更新：原謄本為民國 ${transcriptValYear} 年舊現值（${transcriptUnitVal.toLocaleString()} 元/㎡），目前已改採輸入之 115 年新現值（${effectiveCurrentUnitVal.toLocaleString()} 元/㎡）精算。`;
+          foolproofLandNote = `✓ 舊版謄本現值已手動更新：原謄本為民國 ${transcriptValYear} 年舊現值（${transcriptUnitVal.toLocaleString()} 元/㎡），目前已改採輸入之新現值（${effectiveCurrentUnitVal.toLocaleString()} 元/㎡）精算。`;
         }
 
         const est3Pct = Math.round(transcriptUnitVal * 1.03);
@@ -970,37 +1018,38 @@
           : '';
 
         lvitHtml = `
-          <div class="note-card-heading">📊 土地增值稅精算明細（2026 年／民國 115 年官方基準）</div>
+          <div class="note-card-heading">📊 土地增值稅精算明細</div>
           <div class="no-print" style="background:#eff6ff; padding:8px 10px; border-radius:8px; margin-bottom:8px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; border:1px solid #93c5fd;">
-            <label for="overrideValInput" style="font-weight:800; color:#0f3d7a; font-size:0.9rem;">套用 115 年公告現值 (元/㎡)：</label>
+            <label for="overrideValInput" style="font-weight:800; color:#0f3d7a; font-size:0.9rem;">套用最新公告現值 (元/㎡)：</label>
             <input type="number" id="overrideValInput" value="${effectiveCurrentUnitVal}" style="width:125px; padding:5px 8px; border:1.5px solid #3b82f6; border-radius:6px; font-size:15px; font-weight:800; color:#07377a;" onchange="recalcWithNewLandVal(this.value)" />
             <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est3Pct})">+3% (${est3Pct.toLocaleString()})</button>
             <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est5Pct})">+5% (${est5Pct.toLocaleString()})</button>
             <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est6Pct})">+6% (${est6Pct.toLocaleString()})</button>
-            <a href="https://www.land.ntpc.gov.tw/cl.aspx?n=10935" target="_blank" rel="noopener noreferrer" style="font-size:0.86rem; color:#0b4a9f; font-weight:800; text-decoration:underline; margin-left:auto;">查新北115年現值 ↗</a>
+            <a href="https://www.land.ntpc.gov.tw/cl.aspx?n=10935" target="_blank" rel="noopener noreferrer" style="font-size:0.86rem; color:#0b4a9f; font-weight:800; text-decoration:underline; margin-left:auto;">查新北最新現值 ↗</a>
           </div>
           <ul class="note-bullet-list">
             <li><strong>持分土地面積：</strong>${landTotalM2} ㎡ × (${shareNum} / ${shareDen}) ＝ <strong>${myLandM2.toFixed(4)} ㎡</strong>（約 ${myLandPing.toFixed(3)} 坪）</li>
-            <li><strong>115 年（2026）公告現值總額：</strong>${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(totalCurrentVal).toLocaleString()} 元</strong></li>
-            <li><strong>CPI 調整後前次現值 (b)：</strong>前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× 2026基期 CPI <strong>${cpiPct}%</strong> × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(adjustedPrevValB).toLocaleString()} 元</strong></li>
+            <li><strong>公告現值總額：</strong>${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(totalCurrentVal).toLocaleString()} 元</strong></li>
+            <li><strong>CPI 調整後前次現值 (b)：</strong>前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× CPI <strong>${cpiPct}%</strong> × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(adjustedPrevValB).toLocaleString()} 元</strong></li>
             <li><strong>土地漲價總數額 (a)：</strong>${Math.round(totalCurrentVal).toLocaleString()} − ${Math.round(adjustedPrevValB).toLocaleString()} ＝ <strong>${Math.round(incrementA).toLocaleString()} 元</strong>（漲價倍數：<strong>${multiple.toFixed(2)} 倍</strong>）</li>
             <li><strong>稅率與持有年資評判：</strong>${bracketName}；${reductionLabel}，實際適用一般稅率 <strong>${(effectiveRate * 100).toFixed(1)}%</strong></li>
           </ul>
           <div class="lvit-final-box">
-            <div class="lvit-box-header">💰 預估土增稅（2026 年／民國 115 年基準）</div>
+            <div class="lvit-box-header">💰 預估土增稅</div>
             <div class="lvit-two-cols">
               <div class="lvit-col-item">自用住宅（10%）：<strong>${selfUseTax.toLocaleString()} 元（約 ${selfWan} 萬）</strong></div>
               <div class="lvit-col-item">一般用地（累進）：<strong>${generalTax.toLocaleString()} 元（約 ${genWan} 萬）</strong></div>
             </div>
-            ${incrementA <= 0 ? '<div style="margin-top:6px; font-size:0.86rem; font-weight:700; color:#07377a;">※ 說明：前次移轉現值經 2026 基期 CPI 物價指數調整後（b）大於或等於本次公告現值總額，土地漲價總數額為 0，故預估土增稅為 0 元（若該地號 115 年實際公告現值更高，可於上方輸入框調整試算）。</div>' : ''}
+            ${incrementA <= 0 ? '<div style="margin-top:6px; font-size:0.86rem; font-weight:700; color:#07377a;">※ 說明：前次移轉現值經 CPI 物價指數調整後（b）大於或等於本次公告現值總額，土地漲價總數額為 0，故預估土增稅為 0 元（若該地號最新公告現值更高，可於上方輸入框調整試算）。</div>' : ''}
           </div>
           ${bottomOldNoteHtml}
         `;
       }
 
       const totalPingStr = totalPing > 0 ? `${totalPing.toFixed(3)} 坪` : '--';
+      const shareNotePart = (bShareNum > 0 && bShareDen > 0 && bShareRatio !== 1) ? `（持分×${bShareNum}/${bShareDen}）` : '';
       const totalPingSubStr = totalPing > 0
-        ? `主建 ${mainPing.toFixed(2)}坪 ＋ 附屬 ${subPing.toFixed(2)}坪 ＋ 公設 ${commonPing.toFixed(2)}坪（公設比 ${publicRatio.toFixed(1)}%）`
+        ? `${breakdownParts.join(' ＋ ') || `主建 ${(mainPing * bShareRatio).toFixed(2)}坪`}${shareNotePart}${publicRatio > 0 ? `（公設比 ${publicRatio.toFixed(1)}%）` : ''}`
         : '請核對建物標示部面積';
 
       let sumPriceValStr = '無擔保設定參考';
@@ -1089,62 +1138,6 @@
     }
 
     const SYSTEM_CPI_YEAR = 2026;
-    const STORAGE_KEY_NAME = 'kstudio_gemini_key';
-
-    function persistKeyEverywhere(val) {
-      if (!val) return false;
-      let savedAny = false;
-      try {
-        localStorage.setItem(STORAGE_KEY_NAME, val);
-        if (localStorage.getItem(STORAGE_KEY_NAME) === val) savedAny = true;
-      } catch (e) {}
-      try {
-        sessionStorage.setItem(STORAGE_KEY_NAME, val);
-        savedAny = true;
-      } catch (e) {}
-      try {
-        document.cookie = `${STORAGE_KEY_NAME}=${encodeURIComponent(val)}; max-age=315360000; path=/; SameSite=Lax`;
-        if (document.cookie.includes(STORAGE_KEY_NAME)) savedAny = true;
-      } catch (e) {}
-      try {
-        window.name = `KSTUDIO_KEY:${val}`;
-        savedAny = true;
-      } catch (e) {}
-      return savedAny;
-    }
-
-    function loadKeyFromAnywhere() {
-      // 1. Check embedded default key (if user downloaded permanent HTML copy)
-      if (DEFAULT_EMBEDDED_API_KEY && DEFAULT_EMBEDDED_API_KEY.trim().length > 10) {
-        return DEFAULT_EMBEDDED_API_KEY.trim();
-      }
-      // 2. Check localStorage
-      try {
-        const ls = (localStorage.getItem(STORAGE_KEY_NAME) || '').replace(/\s+/g, '').trim();
-        if (ls.length > 10) return ls;
-      } catch (e) {}
-      // 3. Check cookie
-      try {
-        const match = document.cookie.match(new RegExp('(?:^|; )' + STORAGE_KEY_NAME + '=([^;]*)'));
-        if (match && match[1]) {
-          const ck = decodeURIComponent(match[1]).replace(/\s+/g, '').trim();
-          if (ck.length > 10) return ck;
-        }
-      } catch (e) {}
-      // 4. Check sessionStorage
-      try {
-        const ss = (sessionStorage.getItem(STORAGE_KEY_NAME) || '').replace(/\s+/g, '').trim();
-        if (ss.length > 10) return ss;
-      } catch (e) {}
-      // 5. Check window.name
-      try {
-        if (window.name && window.name.startsWith('KSTUDIO_KEY:')) {
-          const wn = window.name.replace('KSTUDIO_KEY:', '').replace(/\s+/g, '').trim();
-          if (wn.length > 10) return wn;
-        }
-      } catch (e) {}
-      return '';
-    }
 
     function getCleanApiKey() {
       const inputEl = document.getElementById('apiKeyInput');
@@ -1153,29 +1146,19 @@
       if (inputEl && rawVal !== cleaned && cleaned.length > 0) {
         inputEl.value = cleaned;
       }
-      if (cleaned.length > 10) {
-        persistKeyEverywhere(cleaned);
-        return cleaned;
-      }
-      const fallback = loadKeyFromAnywhere();
-      if (fallback && inputEl && !inputEl.value) {
-        inputEl.value = fallback;
-      }
-      return fallback;
+      return cleaned;
     }
 
     function onApiKeyInput() {
-      const inputEl = document.getElementById('apiKeyInput');
-      const rawVal = inputEl ? String(inputEl.value || '') : '';
-      const trimmedLen = rawVal.replace(/\s+/g, '').length;
+      const val = getCleanApiKey();
       const pill = document.getElementById('keyStatus');
       const fb = document.getElementById('keyFeedbackMsg');
-      if (trimmedLen > 10) {
+      if (val.length > 10) {
         pill.className = 'api-status-pill';
-        pill.textContent = '✓ 已輸入 Gemini 金鑰';
+        pill.textContent = '✓ 已偵測到 Gemini 金鑰';
         if (fb) {
           fb.style.color = '#047857';
-          fb.textContent = '已輸入金鑰（長度 ' + trimmedLen + ' 字元），按「儲存並記憶金鑰」即可記住。';
+          fb.textContent = '已輸入金鑰（長度 ' + val.length + ' 字元），可直接上傳檔案開始標註或按「儲存並記憶金鑰」。';
         }
       } else {
         pill.className = 'api-status-pill unset';
@@ -1195,14 +1178,16 @@
       }
     }
 
-    function initSavedKeyNow() {
-      const savedKey = loadKeyFromAnywhere();
-      const inputEl = document.getElementById('apiKeyInput');
-      if (savedKey && inputEl) {
-        inputEl.value = savedKey;
-        persistKeyEverywhere(savedKey);
-        updateKeyUI(true);
-      } else {
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedKey = (localStorage.getItem('kstudio_gemini_key') || '').replace(/\s+/g, '').trim();
+        if (savedKey) {
+          document.getElementById('apiKeyInput').value = savedKey;
+          updateKeyUI(true);
+        } else {
+          updateKeyUI(false);
+        }
+      } catch (e) {
         updateKeyUI(false);
       }
 
@@ -1216,34 +1201,10 @@
         document.getElementById('currentSystemYearText').textContent = `${nowYear}（民國 ${nowYear - 1911}）`;
         document.getElementById('yearExpiredBanner').style.display = 'block';
       }
-    }
-
-    function restoreKeySafely() {
-      const el = document.getElementById('apiKeyInput');
-      if (el) {
-        el.disabled = false;
-        el.readOnly = false;
-      }
-      initSavedKeyNow();
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      restoreKeySafely();
-      // Guard against browser autofill clearing the input 150ms–500ms after load
-      setTimeout(() => {
-        const el = document.getElementById('apiKeyInput');
-        const saved = loadKeyFromAnywhere();
-        if (el && saved && !el.value) {
-          el.value = saved;
-          updateKeyUI(true);
-        }
-      }, 250);
     });
-    window.addEventListener('pageshow', restoreKeySafely);
 
     function saveApiKey() {
-      const inputEl = document.getElementById('apiKeyInput');
-      const val = (inputEl ? inputEl.value : '').replace(/\s+/g, '').trim();
+      const val = getCleanApiKey();
       const fb = document.getElementById('keyFeedbackMsg');
       if (!val) {
         if (fb) {
@@ -1252,28 +1213,26 @@
         }
         return;
       }
-      if (inputEl) inputEl.value = val;
-      const ok = persistKeyEverywhere(val);
+      try {
+        localStorage.setItem('kstudio_gemini_key', val);
+      } catch (e) {}
       updateKeyUI(true);
       if (fb) {
         fb.style.color = '#047857';
-        fb.textContent = ok
-          ? '✓ 已成功儲存並記憶金鑰（長度 ' + val.length + ' 字元）！若您是直接點開電腦裡的 HTML 檔案，亦可按「下載永久記憶版HTML」永久寫入檔案。'
-          : '✓ 已暫存金鑰（長度 ' + val.length + ' 字元）；因目前瀏覽器限制本機檔案儲存，建議按「下載永久記憶版HTML」永久保留。';
+        fb.textContent = '✓ 已成功儲存並記憶金鑰（長度 ' + val.length + ' 字元），現在可直接上傳檔案進行原圖深藍標註。';
       }
     }
 
     function clearApiKey() {
-      try { localStorage.removeItem(STORAGE_KEY_NAME); } catch (e) {}
-      try { sessionStorage.removeItem(STORAGE_KEY_NAME); } catch (e) {}
-      try { document.cookie = `${STORAGE_KEY_NAME}=; max-age=0; path=/`; } catch (e) {}
-      try { window.name = ''; } catch (e) {}
+      try {
+        localStorage.removeItem('kstudio_gemini_key');
+      } catch (e) {}
       document.getElementById('apiKeyInput').value = '';
       updateKeyUI(false);
       const fb = document.getElementById('keyFeedbackMsg');
       if (fb) {
         fb.style.color = '#b45309';
-        fb.textContent = '已清除輸入框與瀏覽器記憶的金鑰。';
+        fb.textContent = '已清除輸入框與本機記憶的金鑰。';
       }
     }
 
@@ -1322,6 +1281,15 @@
       document.getElementById('annotatedPagesContainer').innerHTML = '';
       document.getElementById('bottomDynamicNotes').innerHTML = '';
       document.getElementById('summaryBelowBox').style.display = 'none';
+    }
+
+    function reanalyzeCurrentFiles() {
+      if (!selectedFiles || selectedFiles.length === 0) {
+        alert('請先選取或拖曳謄本檔案，再按「重新整理」重新讀取標記。');
+        document.getElementById('fileInput').click();
+        return;
+      }
+      analyzeDocuments();
     }
 
     async function rasterizeAllFiles(files) {
@@ -1441,7 +1409,9 @@
   * 舉例：民國 074 年 ＝ 西元 1985 年（今年西元 2026 年 ＝ 民國 115 年，屋齡 ＝ 115 − 74 ＝ 41 年，絕不是 51.7 年！）。
   * 舉例：民國 070 年 ＝ 西元 1981 年（今年民國 115 年，屋齡 ＝ 115 − 70 ＝ 45 年，絕不是 54 年！）。
   * 舉例：民國 071 年 ＝ 西元 1982 年。
-- 請務必正確萃取出 \`building_complete_roc_year\`（例如民國074年07月23日 → \`74\`、\`7\`；民國070年12月23日 → \`70\`、\`12\`），系統會以最新民國年自動精算準確屋齡！
+- 請務必正確萃取出 \`building_complete_roc_year\`（例如民國074年07月23日 $
+ightarrow$ \`74\`、\`7\`；民國070年12月23日 $
+ightarrow$ \`70\`、\`12\`），系統會以最新民國年自動精算準確屋齡！
 
 【規則一：文件類別分類（page_classifications）】
 為每張圖片指定 \`doc_type\`（系統會自動依 ①建物謄本 → ②土地謄本 → ③建物測量成果平面圖 → ④地籍圖 排列）：
@@ -1451,28 +1421,35 @@
 - 請從**「建物所有權部」或「土地所有權部」**的「登記原因」欄位讀取取得方式（例如：\`買賣\`、\`繼承\`、\`分割繼承\`、\`贈與\`、\`夫妻贈與\`），**不要抓標示部的「地籍圖重測」或「基地號變更」**！
 - 若為 \`繼承\`、\`分割繼承\` 或 \`贈與\`，系統會自動將他項權利部貸款排除不推估買入總價。
 
-【規則三：跨版本全面掃描 — 絕不漏掉任何「坪」與任何一列（overlays & existing_highlights）】
-不同民間平台（華安、彼房、樂居、104、正規謄本）版面不同，有的在最上方有「總坪數／主建物／附屬建物／共有部分」摘要列，有的在右側括號寫 `(21.477坪)`，有的完全沒寫坪數。請從頁面最頂端掃描到最底端：
-1. **所有「坪」字數值一律要 Highlight（existing_highlights）**：
-   - 無論出現在頁面最上方摘要欄（例如 `總坪數 31.03 坪`、`主建物 22.687 坪`、`附屬建物 3.006 坪`、`共有部分 5.341 坪`），還是出現在欄位右側括號（例如 `(21.477坪)`、`(17.847坪)`、`(3.63坪)`），**只要原圖上已經有「幾坪」，每一處都要加入 `existing_highlights`**（只框住數字＋`坪`或括號內的幾坪，**絕對不要框到後面的 `(xx.xx 平方公尺)`**）！
-   - 原圖上已有的 `屋齡`（例如 `(屋齡 47.5年)`）與擔保債權後的 `預估貸款／成交總價` 也一併加入 `existing_highlights`。
-2. **原圖上「沒有」標出坪數／屋齡／單價／貸款總價的列 → 逐列加入 `overlays`（不跳行、不漏列）**：
-   - **即使上下兩列面積數字相同（例如第一列 `總面積：75.000 平方公尺` 與第二列 `層次面積：75.00 平方公尺`），兩列都必須各自產生一筆 `overlays`！** 且第一列的 `target_text` 請寫 `"75.000"`（或 `"總面積"` 該列完整數字），第二列的 `target_text` 請寫 `"75.00"`（並精準對應各自的 `anchor_y_percent`），確保兩列各自對齊自己的那一列，絕不跳行！
-   - 完整必檢清單：
-     * 建物【總面積】→ `（約 xx.xx 坪）`
-     * 建物【層次面積】→ `（約 xx.xx 坪）`
-     * 建物【附屬建物面積】→ `（約 xx.xx 坪）`
-     * 建物【共有部分面積】→ `（總計約 xx.xx 坪）`
-     * 建物【建築完成日期】→ `（屋齡約 xx.x 年）`（`"kind": "building_age"`）
-     * 建物【權利範圍】→ `（持分約 xx.xx 坪）`
-     * 他項權利部【擔保債權總金額】（僅銀行／農會／信用合作社且近20年買賣）→ `（預估貸款 xx 萬，貸七八成推估總價 xx 萬～xx 萬）`
-     * 土地【面積】→ `（土地總面積約 xx.xx 坪）`
-     * 土地【公告土地現值】→ `（約 xx.xx 萬/坪）`
-     * 土地【公告地價】→ `（約 xx.xx 萬/坪）`
-     * 土地【權利範圍】→ `（持分土地約 xx.xx 坪）`
-     * 土地【當期申報地價】→ `（約 xx.xx 萬/坪）`
-     * 土地【前次移轉現值或原規定地價】→ `（約 xx.xx 萬/坪）`
-   - 所有 `overlays` 一律使用全形括號 `（...）`、深藍粗體＋黃色螢光（`"is_warning": false`）。
+【規則三：每一列換算都要完整標註，絕不漏列（overlays & existing_highlights）】
+請逐列檢查以下所有欄位，**即使上下兩列數字相同（例如「總面積 87.84平方公尺」與「層次面積 87.84平方公尺」），兩列都要各自標註，不可漏掉任何一列**：
+1. 建物【總面積】平方公尺 $
+ightarrow$ 標註 \`（約 xx.xx 坪）\`
+2. 建物【層次面積】平方公尺 $
+ightarrow$ 標註 \`（約 xx.xx 坪）\`
+3. 建物【附屬建物面積】平方公尺 $
+ightarrow$ 標註 \`（約 xx.xx 坪）\`
+4. 建物【共有部分面積】平方公尺 $
+ightarrow$ 標註 \`（總計約 xx.xx 坪）\` 或 \`（持分約 xx.xx 坪）\`
+5. 建物【建築完成日期】$
+ightarrow$ 標註 \`（屋齡約 xx.x 年）\`（並設 \`"kind": "building_age"\`）
+6. 建物【權利範圍】$
+ightarrow$ 標註 \`（總計約 xx.xx 坪）\`
+7. 他項權利部【擔保債權總金額】（僅銀行／農會／信用合作社且近20年買賣）$
+ightarrow$ 標註 \`（預估貸款 xx 萬，貸七八成推估總價 xx 萬～xx 萬）\`
+8. 土地【面積】平方公尺 $
+ightarrow$ 標註 \`（土地總面積約 xx.xx 坪）\`
+9. 土地【公告土地現值】元/平方公尺 $
+ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
+10. 土地【公告地價】元/平方公尺 $
+ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
+11. 土地【權利範圍】$
+ightarrow$ 標註 \`（持分土地約 xx.xx 坪）\`
+12. 土地【當期申報地價】元/平方公尺 $
+ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
+13. 土地【前次移轉現值或原規定地價】元/平方公尺 $
+ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
+- 若原圖上**已經有**印出該項換算（例如 \`(約 21.48 坪)\`），就放入 \`existing_highlights\`（框出該括號幾坪，**不要框到平方公尺**）；若原圖上**沒有**，就放入 \`overlays\`，且 \`is_warning\` 一律設為 \`false\`（統一使用深藍粗體＋黃色螢光）。
 
 請嚴格以純 JSON 格式回傳（不要包含 \`\`\`json 標記以外的多餘文字）：
 {
@@ -1487,16 +1464,23 @@
   "numeric": {
     "building_complete_roc_year": 74,
     "building_complete_roc_month": 7,
+    "layer_items_m2": [
+      { "label": "層次面積", "m2": 75.00 },
+      { "label": "附屬建物面積", "m2": 9.94 }
+    ],
     "main_area_m2": 75.00,
+    "layer_area_m2": 0,
+    "building_area_m2": 0,
     "sub_area_m2": 9.94,
     "common_area_m2": 17.66,
     "total_area_m2": 102.60,
+    "building_share_numerator": 1,
+    "building_share_denominator": 1,
     "acquisition_reason": "買賣",
     "acquisition_roc_year": 114,
     "has_private_mortgage": false,
     "bank_first_mortgage_ntd": 0,
     "bank_institution_name": "",
-    "city": "新北市",
     "land_total_m2": 187.13,
     "land_share_numerator": 1,
     "land_share_denominator": 5,
@@ -1529,13 +1513,6 @@
       "bullets": [
         "總面積：75.00 ㎡ ＝ 22.688 坪"
       ]
-    },
-    {
-      "heading": "💰 公告現值與地價單價換算",
-      "inline_flow": true,
-      "bullets": [
-        "當期公告土地現值：164,000 元/㎡ ＝ 約 54.215 萬/坪"
-      ]
     }
   ]
 }`;
@@ -1562,7 +1539,7 @@
                   ]
                 }],
                 generationConfig: {
-                  temperature: 0.1
+                  temperature: 0
                 }
               })
             });
@@ -1624,67 +1601,95 @@
       }
     }
 
-    // Snap an approximate [ymin, xmin, ymax, xmax] highlight box tightly to the actual dark text ink inside/near that box so it NEVER drifts off-target!
+    // Check if there is actual dark ink (text/characters) inside a box; prevents highlighting blank whitespace!
+    function hasActualInkInside(imgData, imgW, imgH, rx, ry, rw, rh) {
+      const x0 = Math.max(0, Math.floor(rx));
+      const y0 = Math.max(0, Math.floor(ry));
+      const x1 = Math.min(imgW - 1, Math.ceil(rx + rw));
+      const y1 = Math.min(imgH - 1, Math.ceil(ry + rh));
+      if (x1 <= x0 || y1 <= y0) return false;
+      const data = imgData.data;
+      let inkCount = 0;
+      for (let py = y0; py <= y1; py += 2) {
+        for (let px = x0; px <= x1; px += 2) {
+          const idx = (py * imgW + px) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 212) {
+            inkCount++;
+            if (inkCount >= 2) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // Check if placing new overlay text at (rx, ry, rw, rh) would collide with existing original text/borders
+    function hasOriginalInkCollision(imgData, imgW, imgH, rx, ry, rw, rh) {
+      const x0 = Math.max(0, Math.floor(rx));
+      const y0 = Math.max(0, Math.floor(ry));
+      const x1 = Math.min(imgW - 1, Math.ceil(rx + rw));
+      const y1 = Math.min(imgH - 1, Math.ceil(ry + rh));
+      if (x1 <= x0 || y1 <= y0) return true;
+      const data = imgData.data;
+      let darkCount = 0;
+      let totalSampled = 0;
+      for (let py = y0; py <= y1; py += 2) {
+        for (let px = x0; px <= x1; px += 2) {
+          const idx = (py * imgW + px) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 165) darkCount++;
+          totalSampled++;
+        }
+      }
+      if (totalSampled === 0) return false;
+      return (darkCount / totalSampled) > 0.006;
+    }
+
+    // Snap vertical bounds tightly to text ink on that row without stretching horizontally or hitting blank space
     function snapHighlightToInk(imgData, imgW, imgH, x0, y0, x1, y1) {
-      const padSearchY = Math.round(imgH * 0.006);
       const sx0 = Math.max(0, Math.floor(x0));
       const sx1 = Math.min(imgW - 1, Math.ceil(x1));
-      const sy0 = Math.max(0, Math.floor(y0 - padSearchY));
-      const sy1 = Math.min(imgH - 1, Math.ceil(y1 + padSearchY));
-      if (sx1 <= sx0 || sy1 <= sy0) return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      if (sx1 <= sx0) return null;
+
+      if (!hasActualInkInside(imgData, imgW, imgH, sx0, y0, sx1 - sx0, y1 - y0)) {
+        return null;
+      }
+
+      const midY = (y0 + y1) / 2;
+      const halfBand = Math.max(7, Math.min(15, (y1 - y0) * 0.65));
+      const sy0 = Math.max(0, Math.floor(midY - halfBand));
+      const sy1 = Math.min(imgH - 1, Math.ceil(midY + halfBand));
 
       const data = imgData.data;
-      let minInkX = sx1, maxInkX = sx0, minInkY = sy1, maxInkY = sy0;
+      let minInkY = sy1, maxInkY = sy0;
       let foundInk = false;
 
       for (let py = sy0; py <= sy1; py++) {
         for (let px = sx0; px <= sx1; px++) {
           const idx = (py * imgW + px) * 4;
           const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-          if (lum < 210) {
+          if (lum < 195) {
             foundInk = true;
-            if (px < minInkX) minInkX = px;
-            if (px > maxInkX) maxInkX = px;
             if (py < minInkY) minInkY = py;
             if (py > maxInkY) maxInkY = py;
           }
         }
       }
 
-      if (!foundInk || (maxInkX - minInkX) < 8 || (maxInkY - minInkY) < 6) {
-        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-      }
+      const finalY = foundInk ? Math.max(0, minInkY - 2) : y0;
+      const finalH = foundInk ? Math.min(imgH - finalY, (maxInkY - minInkY) + 4) : Math.max(12, y1 - y0);
 
       return {
-        x: Math.max(0, minInkX - 5),
-        y: Math.max(0, minInkY - 4),
-        w: Math.min(imgW - minInkX + 5, (maxInkX - minInkX) + 10),
-        h: Math.min(imgH - minInkY + 4, (maxInkY - minInkY) + 8)
+        x: Math.max(0, x0 - 1),
+        y: finalY,
+        w: Math.max(12, (x1 - x0) + 2),
+        h: finalH
       };
     }
 
     // Helper: Check if a candidate rectangle on the original image contains dark ink (text/lines)
     function regionHasInk(imgData, imgW, imgH, rx, ry, rw, rh) {
-      const x0 = Math.max(0, Math.floor(rx));
-      const y0 = Math.max(0, Math.floor(ry));
-      const x1 = Math.min(imgW - 1, Math.ceil(rx + rw));
-      const y1 = Math.min(imgH - 1, Math.ceil(ry + rh));
-      if (x1 <= x0 || y1 <= y0) return true;
-
-      const data = imgData.data;
-      let darkPixels = 0;
-      let sampled = 0;
-      const step = 2;
-      for (let py = y0; py <= y1; py += step) {
-        for (let px = x0; px <= x1; px += step) {
-          const idx = (py * imgW + px) * 4;
-          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-          if (lum < 228) darkPixels++;
-          sampled++;
-        }
-      }
-      if (sampled === 0) return false;
-      return (darkPixels / sampled) > 0.015;
+      return hasOriginalInkCollision(imgData, imgW, imgH, rx, ry, rw, rh);
     }
 
     // Sort pages strictly in user's required order:
@@ -1722,13 +1727,12 @@
       return enriched;
     }
 
-    // Find exact anchor point (right edge of target text on that row) using PDF vector textItems if available, or image ink scanning!
+    // Find exact anchor point (right edge of target text on that row) using PDF vector textItems if available
     function resolveExactAnchor(pg, origImgData, targetText, approxAnchorX, approxAnchorY) {
       const origW = pg.width;
       const origH = pg.height;
       const cleanTarget = String(targetText || '').replace(/\s+/g, '');
 
-      // 1. If PDF vector textItems exist, search for matching substring closest to approxAnchorY
       if (cleanTarget.length >= 2 && Array.isArray(pg.textItems) && pg.textItems.length > 0) {
         let bestMatch = null;
         let bestDist = Infinity;
@@ -1737,7 +1741,7 @@
           if (cleanItem.includes(cleanTarget) || (cleanTarget.length >= 4 && cleanItem.includes(cleanTarget.slice(0, 4)))) {
             const midY = (it.y0 + it.y1) / 2;
             const dist = Math.abs(midY - approxAnchorY);
-            if (dist < origH * 0.026 && dist < bestDist) {
+            if (dist < origH * 0.022 && dist < bestDist) {
               bestDist = dist;
               bestMatch = it;
             }
@@ -1745,45 +1749,16 @@
         }
         if (bestMatch) {
           return {
-            x: Math.min(origW - 6, bestMatch.x1 + 4),
+            x: Math.min(origW - 10, bestMatch.x1 + 6),
             y: (bestMatch.y0 + bestMatch.y1) / 2
           };
         }
       }
 
-      // 2. For JPEG/PNG images (or fallback): scan dark text ink around (approxAnchorX, approxAnchorY) to snap to the real text row & right edge!
-      const data = origImgData.data;
-      const bandHalfH = Math.max(10, Math.round(origH * 0.012));
-      const yMin = Math.max(0, Math.floor(approxAnchorY - bandHalfH));
-      const yMax = Math.min(origH - 1, Math.ceil(approxAnchorY + bandHalfH));
-      const xSearchMin = Math.max(0, Math.floor(approxAnchorX - origW * 0.14));
-      const xSearchMax = Math.min(origW - 1, Math.ceil(approxAnchorX + origW * 0.12));
-
-      let sumY = 0, countY = 0, rightmostInkX = -1;
-      for (let py = yMin; py <= yMax; py++) {
-        for (let px = xSearchMin; px <= xSearchMax; px++) {
-          const idx = (py * origW + px) * 4;
-          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-          if (lum < 200) {
-            sumY += py;
-            countY++;
-            if (px > rightmostInkX) rightmostInkX = px;
-          }
-        }
-      }
-
-      if (countY > 5 && rightmostInkX > 0) {
-        return {
-          x: Math.min(origW - 6, rightmostInkX + 6),
-          y: sumY / countY
-        };
-      }
-
       return { x: approxAnchorX, y: approxAnchorY };
     }
 
-    // Find exact bounding box for existing_highlights using PDF vector textItems first, then ink-snapping!
-    // Also strictly trims out any `(xx.xx 平方公尺)` so ONLY `xx.xx 坪` / `屋齡` / `萬/坪` / `萬～萬` gets highlighted!
+    // Find exact bounding box for existing_highlights; strictly prevents highlighting blank areas or `(平方公尺)`
     function resolveExistingHighlightBox(pg, origImgData, hl) {
       const origW = pg.width;
       const origH = pg.height;
@@ -1804,11 +1779,9 @@
 
       const targetY = (y0 + y1) / 2;
       let rawTarget = String(hl.target_text || '').trim();
-      // Strip any trailing `(xx.xx 平方公尺)` if AI accidentally included it
       rawTarget = rawTarget.replace(/\([0-9.,\s]*平方公尺\)/g, '').trim();
       const cleanTarget = rawTarget.replace(/\s+/g, '');
 
-      // Skip if target is purely 平方公尺 with no 坪/屋齡/萬
       if (cleanTarget.includes('平方公尺') && !cleanTarget.includes('坪') && !cleanTarget.includes('屋齡') && !cleanTarget.includes('萬')) {
         return null;
       }
@@ -1821,121 +1794,93 @@
           if (cleanItem.includes(cleanTarget) || (cleanTarget.length >= 4 && cleanItem.includes(cleanTarget.slice(0, 4)))) {
             const midY = (it.y0 + it.y1) / 2;
             const dist = Math.abs(midY - targetY);
-            if (dist < origH * 0.026 && dist < bestDist) {
+            if (dist < origH * 0.022 && dist < bestDist) {
               bestDist = dist;
               bestMatch = it;
             }
           }
         }
         if (bestMatch) {
+          let matchX0 = bestMatch.x0;
           let matchX1 = bestMatch.x1;
-          // If PDF text item contains `坪 (75.00 平方公尺)`, trim width proportionally right after `坪`!
-          const pingIdx = bestMatch.str.indexOf('坪');
-          const sqmIdx = bestMatch.str.indexOf('平方公尺');
-          if (pingIdx !== -1 && sqmIdx !== -1 && pingIdx < sqmIdx) {
-            const ratio = (pingIdx + 1) / bestMatch.str.length;
-            matchX1 = bestMatch.x0 + (bestMatch.x1 - bestMatch.x0) * ratio;
+          const subMatch = bestMatch.str.match(/\(?[0-9,]+(?:\.[0-9]+)?\s*坪\)?|\(?屋齡[^)）\n]{1,12}年\)?|[0-9,]+(?:\.[0-9]+)?\s*萬(?:\/坪|元\/坪)?/);
+          if (subMatch && bestMatch.str.length > 0) {
+            const sIdx = bestMatch.str.indexOf(subMatch[0]);
+            const eIdx = sIdx + subMatch[0].length;
+            const totalW = bestMatch.x1 - bestMatch.x0;
+            matchX0 = bestMatch.x0 + totalW * (sIdx / bestMatch.str.length);
+            matchX1 = bestMatch.x0 + totalW * (eIdx / bestMatch.str.length);
           }
           return {
-            x: Math.max(0, bestMatch.x0 - 3),
+            x: Math.max(0, matchX0 - 2),
             y: Math.max(0, bestMatch.y0 - 2),
-            w: Math.max(16, (matchX1 - bestMatch.x0) + 6),
+            w: Math.max(12, (matchX1 - matchX0) + 4),
             h: (bestMatch.y1 - bestMatch.y0) + 4
           };
         }
       }
 
-      const snapped = snapHighlightToInk(origImgData, origW, origH, x0, y0, x1, y1);
-      // If `target_text` has `坪` followed by `(平方公尺)` on an image, cap width to ~45% so `(平方公尺)` stays unhighlighted
-      if (String(hl.target_text || '').includes('坪') && String(hl.target_text || '').includes('平方公尺')) {
-        snapped.w = Math.round(snapped.w * 0.45);
+      let adjX0 = x0;
+      let adjX1 = x1;
+      const tStr = String(hl.target_text || '');
+      // If target covers both `平方公尺` and `坪` (e.g. `71.00平方公尺 (21.477坪)` or `18平方公尺，5.444坪`),
+      // shift left edge past `平方公尺` so highlight lands specifically on the `坪` portion, NOT `平方公尺`!
+      if (tStr.includes('平方公尺') && (tStr.includes('坪') || tStr.includes('萬'))) {
+        adjX0 = x0 + (x1 - x0) * 0.50;
+      } else if (tStr.includes('平方公尺') && !tStr.includes('坪')) {
+        return null;
       }
+
+      const snapped = snapHighlightToInk(origImgData, origW, origH, adjX0, y0, adjX1, y1);
+      if (!snapped) return null;
+      // Slightly trim horizontal padding so highlight hugs the `坪` characters cleanly without bleeding into adjacent text/spaces
+      const trimW = Math.max(12, Math.round(snapped.w * 0.86));
+      const shiftX = Math.round((snapped.w - trimW) * 0.35);
+      snapped.x = Math.min(origW - trimW - 1, snapped.x + shiftX);
+      snapped.w = trimW;
       return snapped;
     }
 
-    // Strict ink-free check: ensures zero overlap with original characters
-    function isStrictlyBlankSpot(imgData, imgW, imgH, rx, ry, rw, rh) {
-      const x0 = Math.max(0, Math.floor(rx));
-      const y0 = Math.max(0, Math.floor(ry));
-      const x1 = Math.min(imgW - 1, Math.ceil(rx + rw));
-      const y1 = Math.min(imgH - 1, Math.ceil(ry + rh));
-      if (x1 <= x0 || y1 <= y0) return false;
+    // Find a non-overlapping, ink-free spot right next to (exactAnchor.x, exactAnchor.y)
+    function findSmartNonOverlappingSpot(origImgData, origW, origH, exactAnchor, prefX, boxW, boxH, placedTextRects) {
+      const startX = Math.max(12, Math.min(origW - boxW - 10, Math.max(prefX || 0, exactAnchor.x + 8)));
+      const baseTop = Math.max(8, Math.min(origH - boxH - 8, exactAnchor.y - boxH / 2));
 
-      const data = imgData.data;
-      let darkPixels = 0;
-      let sampled = 0;
-      for (let py = y0; py <= y1; py += 2) {
-        for (let px = x0; px <= x1; px += 2) {
-          const idx = (py * imgW + px) * 4;
-          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-          if (lum < 238) darkPixels++;
-          sampled++;
+      const collidesPlaced = (cx, cy) => {
+        for (const prev of placedTextRects) {
+          if (!(cx + boxW + 6 < prev.x || cx > prev.x + prev.w + 6) &&
+              !(cy + boxH + 4 < prev.y || cy > prev.y + prev.h + 4)) {
+            return true;
+          }
+        }
+        return false;
+      };
+
+      for (let step = 0; step <= 440; step += 10) {
+        const cx = Math.min(origW - boxW - 10, startX + step);
+        if (!collidesPlaced(cx, baseTop) && !hasOriginalInkCollision(origImgData, origW, origH, cx, baseTop, boxW, boxH)) {
+          return { x: cx, y: baseTop };
         }
       }
-      if (sampled === 0) return false;
-      return (darkPixels / sampled) <= 0.002; // Virtually 0 dark pixels
-    }
 
-    // Find the best natural blank space on the original page near (prefX, anchorY) without shrinking the page!
-    function findNaturalWhitespaceOnPage(origImgData, origW, origH, anchorX, anchorY, prefX, boxW, boxH, placedBoxes) {
-      const yOffsets = [0, 14, -14, 28, -28, 44, -44, 62, -62];
-      const xCandidates = [
-        prefX,
-        anchorX + 18,
-        Math.round(origW * 0.54),
-        Math.round(origW * 0.60),
-        Math.round(origW * 0.66),
-        Math.round(origW * 0.48),
-        origW - boxW - 18
-      ];
-
+      const yOffsets = [boxH + 4, -(boxH + 4), Math.round(boxH * 1.8), -Math.round(boxH * 1.8)];
       for (const dy of yOffsets) {
-        const cy = anchorY + dy - boxH / 2;
-        if (cy < 10 || cy + boxH > origH - 10) continue;
-        for (const cxRaw of xCandidates) {
-          const cx = Math.max(12, Math.min(origW - boxW - 12, cxRaw));
-          if (cx + boxW > origW - 10) continue;
-
-          // Check against already placed callouts
-          let overlapsPlaced = false;
-          for (const prev of placedBoxes) {
-            if (!(cx + boxW + 6 < prev.x || cx > prev.x + prev.w + 6) &&
-                !(cy + boxH + 6 < prev.y || cy > prev.y + prev.h + 6)) {
-              overlapsPlaced = true;
-              break;
-            }
-          }
-          if (overlapsPlaced) continue;
-
-          if (isStrictlyBlankSpot(origImgData, origW, origH, cx - 4, cy - 4, boxW + 8, boxH + 8)) {
+        const cy = Math.max(8, Math.min(origH - boxH - 8, baseTop + dy));
+        for (let step = 0; step <= 220; step += 16) {
+          const cx = Math.min(origW - boxW - 10, Math.max(12, exactAnchor.x + 6 + step));
+          if (!collidesPlaced(cx, cy) && !hasOriginalInkCollision(origImgData, origW, origH, cx, cy, boxW, boxH)) {
             return { x: cx, y: cy };
           }
         }
       }
 
-      // Fallback: place in the cleanest lower-right whitespace area of the page
-      for (let scanY = Math.round(origH * 0.72); scanY < origH - boxH - 14; scanY += 16) {
-        for (const cxRaw of [Math.round(origW * 0.52), Math.round(origW * 0.12), origW - boxW - 18]) {
-          const cx = Math.max(12, Math.min(origW - boxW - 12, cxRaw));
-          let overlapsPlaced = false;
-          for (const prev of placedBoxes) {
-            if (!(cx + boxW + 6 < prev.x || cx > prev.x + prev.w + 6) &&
-                !(scanY + boxH + 6 < prev.y || scanY > prev.y + prev.h + 6)) {
-              overlapsPlaced = true;
-              break;
-            }
-          }
-          if (!overlapsPlaced && isStrictlyBlankSpot(origImgData, origW, origH, cx - 4, scanY - 4, boxW + 8, boxH + 8)) {
-            return { x: cx, y: scanY };
-          }
-        }
+      let fallbackY = baseTop;
+      let guard = 0;
+      while (collidesPlaced(startX, fallbackY) && guard < 20) {
+        fallbackY = Math.min(origH - boxH - 8, fallbackY + boxH + 4);
+        guard++;
       }
-
-      // Final safe fallback inside right edge without shrinking canvas
-      return {
-        x: Math.max(12, origW - boxW - 14),
-        y: Math.max(10, Math.min(origH - boxH - 10, anchorY - boxH / 2))
-      };
+      return { x: startX, y: fallbackY };
     }
 
     async function drawAnnotatedPages(result, calc) {
@@ -1986,20 +1931,16 @@
 
         const origImgData = ctx.getImageData(0, 0, origW, origH);
 
-        // 1. Apply Yellow Highlighter (`multiply` blend mode) over ALL target 坪數 / 屋齡 / 預估總價 / 幾萬一坪
-        // Combine AI-detected highlights + deterministic PDF vector token scan for `坪` & `屋齡` so NO version ever misses a `坪`!
+        // 1. Apply Yellow Highlighter (`multiply` blend mode) ONLY over target 坪數 / 屋齡 / 預估總價 / 幾萬一坪
         const pageHighlights = existingHighlights.filter(h => Number(h.page_index) === origPageIdx);
         const resolvedBoxes = [];
-
         pageHighlights.forEach(hl => {
           const box = resolveExistingHighlightBox(pg, origImgData, hl);
           if (box) resolvedBoxes.push(box);
         });
-
         if (Array.isArray(pg.textItems) && pg.textItems.length > 0) {
           pg.textItems.forEach(it => {
             const s = it.str || '';
-            // Match any number + 坪 (e.g. `31.03 坪`, `22.687 坪`, `(21.477坪)`) or `(屋齡 ... 年)`
             const pingMatch = s.match(/\(?[0-9,]+(?:\.[0-9]+)?\s*坪\)?/);
             const ageMatch = s.match(/\(?屋齡[^)）\n]{1,12}年\)?/);
             const targetMatch = pingMatch || ageMatch;
@@ -2015,7 +1956,6 @@
                 w: Math.max(16, (subX1 - subX0) + 6),
                 h: (it.y1 - it.y0) + 4
               };
-              // Avoid duplicate highlight box if already covered
               const alreadyCovered = resolvedBoxes.some(b =>
                 Math.abs(b.x - cand.x) < 12 && Math.abs(b.y - cand.y) < 10
               );
@@ -2025,7 +1965,6 @@
             }
           });
         }
-
         if (resolvedBoxes.length > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'multiply';
@@ -2047,13 +1986,23 @@
         ctx.textBaseline = 'middle';
 
         const placedTextRects = [];
-        const sortedOverlays = [...pageOverlays].sort((a, b) => (Number(a.anchor_y_percent || a.y_percent || 0)) - (Number(b.anchor_y_percent || b.y_percent || 0)));
+        const rawSortedOverlays = [...pageOverlays].sort((a, b) => (Number(a.anchor_y_percent || a.y_percent || 0)) - (Number(b.anchor_y_percent || b.y_percent || 0)));
+        const sortedOverlays = [];
+        rawSortedOverlays.forEach(ov => {
+          const txtKey = String(ov.text || '').replace(/[（）()\s]/g, '');
+          const yKey = Number(ov.anchor_y_percent ?? ov.y_percent) || 0;
+          const isDup = sortedOverlays.some(existing => {
+            const exKey = String(existing.text || '').replace(/[（）()\s]/g, '');
+            const exY = Number(existing.anchor_y_percent ?? existing.y_percent) || 0;
+            return exKey === txtKey && Math.abs(exY - yKey) < 25;
+          });
+          if (!isDup) sortedOverlays.push(ov);
+        });
 
         sortedOverlays.forEach(ov => {
           let labelText = String(ov.text || '').trim();
           if (!labelText) return;
 
-          // Deterministic ROC building age override so ROC years (e.g. 民國74年 = 1985 -> 41.4年) are NEVER miscalculated!
           if ((ov.kind === 'building_age' || labelText.includes('屋齡')) && calc.exactBuildingAgeStr) {
             labelText = `（屋齡約 ${calc.exactBuildingAgeStr}）`;
           } else if (calc.loanOverlayShort && (labelText.includes('貸款') || labelText.includes('設定') || labelText.includes('七八成') || labelText.includes('總價'))) {
@@ -2066,9 +2015,12 @@
 
           const approxX = (Math.max(10, Math.min(960, Number(ov.anchor_x_percent ?? ov.x_percent) || 450)) / 1000) * origW;
           const approxY = (Math.max(15, Math.min(985, Number(ov.anchor_y_percent ?? ov.y_percent) || 200)) / 1000) * origH;
+          const prefX = (Math.max(10, Math.min(920, Number(ov.x_percent) || 560)) / 1000) * origW;
           const exactAnchor = resolveExactAnchor(pg, origImgData, ov.target_text, approxX, approxY);
 
-          const lines = wrapCanvasText(ctx, labelText, Math.round(origW * 0.42));
+          const approxStartX = Math.max(12, Math.min(origW - 160, Math.max((Math.max(10, Math.min(920, Number(ov.x_percent) || 560)) / 1000) * origW, exactAnchor.x + 6)));
+          const availRightW = Math.max(140, origW - approxStartX - 16);
+          const lines = wrapCanvasText(ctx, labelText, Math.min(Math.round(origW * 0.42), availRightW));
           let maxLineW = 0;
           lines.forEach(ln => {
             const w = ctx.measureText(ln).width;
@@ -2076,46 +2028,18 @@
           });
           const blockH = lines.length * lineHeight;
 
-          // Keep annotation snuggled closely right after the original text (`exactAnchor.x + 10`)
-          let drawX = Math.max(12, exactAnchor.x + 10);
-          let drawTop = Math.max(8, Math.min(origH - blockH - 8, exactAnchor.y - blockH / 2));
-
-          if (drawX + maxLineW > origW - 10) {
-            drawX = Math.max(12, origW - maxLineW - 10);
-          }
-
-          let guard = 0;
-          while (guard < 25) {
-            let hit = false;
-            for (const prev of placedTextRects) {
-              if (!(drawX + maxLineW + 4 < prev.x || drawX > prev.x + prev.w + 4) &&
-                  !(drawTop + blockH + 2 < prev.y || drawTop > prev.y + prev.h + 2)) {
-                // Prefer shifting horizontally right on the SAME row so it NEVER jumps down onto the next row!
-                if (prev.x + prev.w + 8 + maxLineW <= origW - 10) {
-                  drawX = prev.x + prev.w + 8;
-                } else {
-                  drawTop = prev.y + prev.h + 4;
-                }
-                hit = true;
-              }
-            }
-            if (!hit) break;
-            guard++;
-          }
-          if (drawTop + blockH > origH - 8) {
-            drawTop = Math.max(8, origH - blockH - 8);
-          }
+          const spot = findSmartNonOverlappingSpot(origImgData, origW, origH, exactAnchor, prefX, maxLineW, blockH, placedTextRects);
+          const drawX = spot.x;
+          const drawTop = spot.y;
           placedTextRects.push({ x: drawX, y: drawTop, w: maxLineW, h: blockH });
 
-          // Unified style for ALL annotations: Yellow Highlighter (`#fef08a`) + Deep Blue Bold (`#07377a`) in parentheses, no boxes!
           ctx.save();
           lines.forEach((ln, li) => {
             const lw = ctx.measureText(ln).width;
             const cy = drawTop + lineHeight * (li + 0.5);
 
             ctx.save();
-            ctx.globalCompositeOperation = 'multiply';
-            ctx.fillStyle = '#fef08a';
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.92)';
             roundRect(ctx, drawX - 3, cy - baseFontSize * 0.56, lw + 6, baseFontSize * 1.12, 4);
             ctx.fill();
             ctx.restore();
@@ -2191,15 +2115,7 @@
       structNotes.forEach(sec => {
         if (!sec || (!sec.heading && (!sec.bullets || sec.bullets.length === 0))) return;
         const rawHeading = String(sec.heading || '');
-        // Skip duplicate "財務與貸款推估" card since "推算取得成本" already covers mortgage & price estimation
         if (rawHeading.includes('財務') || rawHeading.includes('貸款')) return;
-
-        const filteredBullets = (Array.isArray(sec.bullets) ? sec.bullets : []).filter(b => {
-          const s = String(b || '');
-          return !s.includes('最高限額抵押權') && !s.includes('估算成交總價') && !s.includes('銀行最高限額');
-        });
-        if (filteredBullets.length === 0) return;
-
         const card = document.createElement('div');
         card.className = 'note-card';
         let inner = '';
@@ -2207,20 +2123,21 @@
           inner += `<div class="note-card-heading">${sec.heading}</div>`;
         }
         const headingStr = String(sec.heading || '');
+        const cleanBullets = (Array.isArray(sec.bullets) ? sec.bullets : []).map(b => String(b || '').replace(/[｜|]\s*$/, '').trim()).filter(Boolean);
         const useInlineFlow = Boolean(sec.inline_flow) || headingStr.includes('坪數') || headingStr.includes('屋齡') || headingStr.includes('地價');
 
-        if (filteredBullets.length > 0) {
+        if (cleanBullets.length > 0) {
           if (useInlineFlow) {
             inner += '<div class="inline-flow-list">';
-            filteredBullets.forEach((b, idx) => {
+            cleanBullets.forEach((b, idx) => {
               if (!b) return;
-              const sep = idx < filteredBullets.length - 1 ? ' ｜' : '';
+              const sep = idx < cleanBullets.length - 1 ? ' ｜' : '';
               inner += `<span class="inline-flow-item">${b}${sep}</span>`;
             });
             inner += '</div>';
           } else {
             inner += '<ul class="note-bullet-list">';
-            filteredBullets.forEach(b => {
+            cleanBullets.forEach(b => {
               if (b) inner += `<li>${b}</li>`;
             });
             inner += '</ul>';

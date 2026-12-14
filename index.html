@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>K. Studio | 謄本分析表</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
@@ -16,6 +17,8 @@
       --blue-box-bg: #dbeafe;
       --blue-box-border: #1d4ed8;
       --blue-ink: #07377a;
+      --yellow-hl: #fef08a;
+      --yellow-border: #eab308;
       --text: #0f172a;
       --text-secondary: #334155;
       --muted: #526071;
@@ -43,17 +46,15 @@
       background: var(--bg);
       color: var(--text);
       font-size: 17px;
-      line-height: 1.7;
+      line-height: 1.75;
     }
 
     @media (max-width: 720px) {
-      body {
-        font-size: 16.5px;
-      }
+      body { font-size: 16.5px; }
     }
 
     .container {
-      max-width: 1000px;
+      max-width: 1060px;
       margin: 0 auto;
       padding: 18px 14px 52px;
     }
@@ -117,7 +118,7 @@
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
 
-    /* Collapsible API Key Bar */
+    /* API Key Row */
     .api-header {
       display: flex;
       justify-content: space-between;
@@ -142,16 +143,6 @@
       background: var(--warn-bg);
       border-color: var(--warn-border);
     }
-    .toggle-key-btn {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      border-radius: 8px;
-      padding: 7px 14px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
     .api-drawer {
       margin-top: 12px;
       padding-top: 12px;
@@ -162,11 +153,12 @@
     }
     .api-drawer input {
       flex: 1;
-      min-width: 220px;
+      min-width: 240px;
       padding: 12px 14px;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 16px;
+      color: var(--text);
     }
 
     /* Buttons */
@@ -310,260 +302,272 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Report Output Area */
+    /* Annotated Original Document Output Area */
     #reportArea {
       display: none;
-      background: var(--bg);
-      padding: 8px;
+      background: #ffffff;
+      padding: 16px;
       border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
 
-    /* Top Report Title Card */
-    .report-banner {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 18px 20px;
-      margin-bottom: 14px;
-      border-left: 6px solid var(--primary);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    .annotated-pages-container {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .page-wrapper {
+      position: relative;
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .page-badge {
+      background: #f1f5f9;
+      color: var(--primary);
+      font-size: 0.9rem;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-bottom: 1px solid #e2e8f0;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-    }
-    .report-banner h2 {
-      margin: 0;
-      font-size: 1.3rem;
-      font-weight: 800;
-      color: var(--primary);
-    }
-    .report-meta-tag {
-      font-size: 0.94rem;
-      font-weight: 700;
-      color: var(--blue-ink);
-      background: var(--blue-box-bg);
-      padding: 6px 14px;
-      border-radius: 8px;
+      gap: 8px;
     }
 
-    /* 4 KPI Cards */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-      margin-bottom: 18px;
+    .doc-order-tag {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 6px;
+      margin-right: 8px;
     }
-    @media (max-width: 680px) {
-      .kpi-grid {
-        grid-template-columns: 1fr;
-      }
+
+    .annotated-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
     }
-    .kpi-card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 18px 20px;
-      border-top: 5px solid var(--primary);
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
-    }
-    .kpi-label {
-      font-size: 0.95rem;
-      color: var(--muted);
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-    .kpi-value {
-      font-size: 1.6rem;
-      font-weight: 900;
-      color: var(--primary);
-      line-height: 1.3;
-      margin-bottom: 6px;
-      word-break: break-word;
-    }
-    .kpi-sub {
+
+    /* Bottom Whitespace Notes & Calculation Formulas - Compact & Cleanly Segmented */
+    .bottom-notes-box {
+      background: #f8fafc;
+      border: 1.5px solid #93c5fd;
+      border-top: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 16px;
       font-size: 0.94rem;
       color: var(--text-secondary);
       line-height: 1.55;
-      font-weight: 500;
-    }
-
-    /* Risk Card Colors */
-    .risk-high { border-top-color: var(--danger); background: var(--danger-bg); }
-    .risk-high .kpi-value { color: var(--danger); }
-    .risk-med { border-top-color: var(--warn); background: var(--warn-bg); }
-    .risk-med .kpi-value { color: var(--warn); }
-    .risk-low { border-top-color: var(--safe); background: var(--safe-bg); }
-    .risk-low .kpi-value { color: var(--safe); }
-
-    /* Transcript Sections */
-    .sec-card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 20px;
-      margin-bottom: 14px;
-      border: 1px solid var(--border-light);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-    }
-    .sec-title {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: var(--primary);
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-      border-bottom: 2px solid var(--blue-box-bg);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .sec-title::before {
-      content: "";
-      display: inline-block;
-      width: 6px;
-      height: 20px;
-      background: var(--primary);
-      border-radius: 3px;
-    }
-
-    .field-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .field-row {
-      padding: 12px 14px;
-      background: #f8fafc;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
-    }
-    .field-top {
-      font-size: 1.02rem;
-      color: var(--text);
-      line-height: 1.65;
-    }
-    .field-label {
-      color: var(--text-secondary);
-      font-weight: 700;
-    }
-    .field-val {
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    /* High-Visibility Deep Blue Annotation Box */
-    .blue-note {
-      display: block;
-      margin-top: 8px;
-      color: var(--blue-ink);
-      font-weight: 900;
-      font-size: 1.02rem;
-      background: var(--blue-box-bg);
-      border: 1.5px solid #3b82f6;
-      border-left: 6px solid var(--blue-box-border);
-      padding: 9px 13px;
-      border-radius: 8px;
-      line-height: 1.6;
-      box-shadow: 0 2px 5px rgba(29, 78, 216, 0.1);
-    }
-    .blue-tag {
-      display: inline-block;
-      background: var(--blue-box-border);
-      color: #ffffff;
-      font-size: 0.84rem;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 5px;
-      margin-right: 7px;
-      vertical-align: middle;
-    }
-
-    .red-alert {
-      display: block;
-      margin-top: 8px;
-      color: var(--danger);
-      font-weight: 800;
-      font-size: 0.98rem;
-      background: var(--danger-bg);
-      border: 1.5px solid var(--danger-border);
-      border-left: 6px solid var(--danger);
-      padding: 8px 12px;
-      border-radius: 8px;
-    }
-
-    /* Tax Formula Breakdown Box */
-    .tax-calc-box {
-      background: var(--card);
-      border: 1px solid #93c5fd;
-      border-left: 6px solid var(--blue-box-border);
-      border-radius: 14px;
-      padding: 20px;
-      margin-top: 14px;
-      font-size: 0.98rem;
-      color: var(--text-secondary);
-      line-height: 1.8;
-    }
-    .tax-calc-title {
-      font-weight: 800;
-      font-size: 1.1rem;
-      color: var(--primary);
-      margin-bottom: 10px;
-    }
-
-    /* Consolidated Bottom Notes Container */
-    .bottom-notes-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-top: 5px solid var(--primary);
-      border-radius: 14px;
-      padding: 20px;
-      margin-top: 16px;
-      font-size: 0.96rem;
-      color: var(--text-secondary);
-      line-height: 1.7;
     }
     .bottom-notes-title {
       font-weight: 800;
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       color: var(--primary);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid #dbeafe;
     }
-    .note-item {
-      padding: 11px 14px;
+    .note-card {
+      padding: 10px 14px;
       border-radius: 10px;
       margin-bottom: 10px;
-      background: var(--primary-soft);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
       border-left: 4px solid var(--blue-box-border);
-      color: var(--blue-ink);
-      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
     }
-    .note-item:last-child {
+    .note-card:last-child {
       margin-bottom: 0;
     }
-    .note-item.warn-note {
+    .note-card-heading {
+      font-weight: 900;
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .note-line {
+      margin-bottom: 4px;
+      color: var(--text);
+      font-weight: 600;
+      line-height: 1.55;
+    }
+    .note-line:last-child {
+      margin-bottom: 0;
+    }
+    .note-bullet-list {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
+    .note-bullet-list li {
+      margin-bottom: 4px;
+      color: var(--text);
+      font-weight: 600;
+      line-height: 1.55;
+    }
+    .note-bullet-list li:last-child {
+      margin-bottom: 0;
+    }
+    .lvit-final-box {
+      display: block;
+      margin-top: 8px;
+      padding: 9px 12px;
+      background: #fef08a;
+      border: 1.5px solid #eab308;
+      border-radius: 8px;
+      color: #07377a;
+      font-size: 1rem;
+      font-weight: 900;
+      line-height: 1.5;
+    }
+    .lvit-box-header {
+      font-size: 0.96rem;
+      font-weight: 900;
+      color: #07377a;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed rgba(180, 83, 9, 0.35);
+    }
+    .lvit-two-cols {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .lvit-two-cols { grid-template-columns: 1fr; gap: 6px; }
+    }
+    .lvit-col-item {
+      background: rgba(255, 255, 255, 0.55);
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(202, 138, 4, 0.35);
+    }
+    .inline-flow-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      margin-top: 4px;
+    }
+    .inline-flow-item {
+      white-space: nowrap;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+    @media (max-width: 560px) {
+      .inline-flow-item { white-space: normal; }
+    }
+    .note-card.warn-note {
       background: var(--warn-bg);
+      border-color: var(--warn-border);
       border-left-color: #d97706;
       color: #92400e;
     }
-    .note-item.muted-note {
-      background: #f8fafc;
-      border-left-color: #94a3b8;
+    .note-card.muted-note {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #94a3b8;
       color: var(--muted);
-      font-size: 0.92rem;
+      font-weight: 500;
+      font-size: 0.88rem;
+      padding: 8px 12px;
     }
 
-    /* Footer with Transparent Duoduo Logo */
+    /* Compact Summary & Risk Cards Placed Below Bottom Notes */
+    .summary-below-box {
+      background: #f8fafc;
+      border: 1.5px solid #93c5fd;
+      border-top: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+    .summary-below-header {
+      font-weight: 900;
+      font-size: 1.02rem;
+      color: var(--primary);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .kpi-grid-compact {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 820px) {
+      .kpi-grid-compact { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    }
+    @media (max-width: 480px) {
+      .kpi-grid-compact { grid-template-columns: 1fr; gap: 6px; }
+    }
+    .kpi-card-compact {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-top: 4px solid var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-label-compact {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 3px;
+    }
+    .kpi-val-compact {
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.28;
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+    .kpi-sub-compact {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.38;
+      font-weight: 500;
+    }
+    .kpi-card-compact.risk-high { border-top-color: var(--danger); background: var(--danger-bg); }
+    .kpi-card-compact.risk-high .kpi-val-compact { color: var(--danger); }
+    .kpi-card-compact.risk-med { border-top-color: var(--warn); background: var(--warn-bg); }
+    .kpi-card-compact.risk-med .kpi-val-compact { color: var(--warn); }
+    .kpi-card-compact.risk-low { border-top-color: var(--safe); background: var(--safe-bg); }
+    .kpi-card-compact.risk-low .kpi-val-compact { color: var(--safe); }
+
+    /* Footer matching K. Studio exact reference image */
     footer {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      margin-top: 32px;
-      font-size: 0.94rem;
-      color: var(--muted);
-      font-weight: 600;
+      gap: 10px;
+      margin-top: 36px;
+      padding: 14px 0;
+      font-size: 0.95rem;
+      color: #9aa3ae;
+      font-weight: 400;
+      letter-spacing: 0.3px;
     }
     .footer-logo {
-      height: 28px;
+      height: 30px;
       width: auto;
       vertical-align: middle;
       display: inline-block;
@@ -592,12 +596,24 @@
     <div class="panel">
       <div class="api-header">
         <span class="api-status-pill unset" id="keyStatus">⚠ 尚未設定 Gemini API Key</span>
-        <button type="button" class="toggle-key-btn" id="toggleKeyBtn" onclick="toggleKeyDrawer()">收合／展開金鑰欄</button>
       </div>
 
       <div class="api-drawer" id="apiDrawer">
-        <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="貼上 Gemini API Key（AIza... 開頭，僅存於本機瀏覽器）" oninput="onApiKeyInput()" />
-        <button type="button" class="btn btn-secondary" id="maskToggleBtn" onclick="toggleMaskKey()">顯示</button>
+        <input
+          type="text"
+          id="apiKeyInput"
+          name="kstudio_gemini_apikey_field"
+          autocomplete="new-password"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          placeholder="請在此貼上或輸入 Gemini API Key"
+          oninput="onApiKeyInput()"
+          onpaste="setTimeout(onApiKeyInput, 30)"
+          onchange="onApiKeyInput()"
+        />
         <button type="button" class="btn btn-primary" style="flex:0 0 auto; min-width:auto;" onclick="saveApiKey()">儲存並記憶金鑰</button>
         <button type="button" class="btn btn-secondary" onclick="clearApiKey()">清除</button>
       </div>
@@ -605,87 +621,103 @@
 
       <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
         <span class="upload-icon">📄</span>
-        <strong>點擊選取檔案，或直接拖曳至此</strong>
-        <small>可一次複選：土地電傳 PDF ＋ 建物電傳 PDF ＋ 測量成果圖／地籍圖 JPG</small>
+        <strong>點擊選取檔案，或直接拖曳至此（可任意順序上傳）</strong>
         <input type="file" id="fileInput" multiple accept=".pdf,image/*" style="display:none" onchange="handleFiles(this.files)" />
       </div>
 
       <div class="file-list" id="fileList"></div>
 
       <div class="action-bar">
-        <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeDocuments()">開始智能解析與深藍標註</button>
+        <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeDocuments()">重點標記</button>
         <button class="btn btn-secondary" onclick="resetAll()">清空重來</button>
-        <button class="btn btn-jpg" id="exportJpgBtn" style="display:none;" onclick="exportJPG()">下載評估報告 JPG</button>
+        <button class="btn btn-jpg" id="exportJpgBtn" style="display:none;" onclick="exportJPG()">下載JPG</button>
       </div>
 
       <div class="loading" id="loadingIndicator">
         <div class="spinner"></div>
-        <span id="loadingText">正在萃取謄本數值並執行 JS 電腦精算引擎...</span>
+        <span id="loadingText">正在讀取原圖並精準定位加註深藍色粗體標記...</span>
       </div>
     </div>
 
-    <!-- Report Output Area (Ordered like Tele-transmission / Transcript from Top to Bottom, All Notes at Bottom!) -->
+    <!-- Annotated Original Document Output Area -->
     <div id="reportArea">
-      <!-- 1. Property & Query Timestamp Header -->
-      <div class="report-banner">
-        <h2 id="reportTitle">謄本深藍色粗體標註明細</h2>
-        <span class="report-meta-tag" id="reportMeta"></span>
-      </div>
+      <!-- Rendered Original Pages Sorted Automatically: 1.建物謄本 -> 2.土地謄本 -> 3.測量成果圖 -> 4.地籍圖 -->
+      <div class="annotated-pages-container" id="annotatedPagesContainer"></div>
 
-      <!-- 2. Top 4 Key Highlight Cards -->
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">① 建物總坪數（含公設／附屬）</div>
-          <div class="kpi-value" id="kpiArea">--</div>
-          <div class="kpi-sub" id="kpiAreaSub">--</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">② 推估屋主取得總價（7～8成）</div>
-          <div class="kpi-value" id="kpiPrice">--</div>
-          <div class="kpi-sub" id="kpiPriceSub">--</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">③ 預估土地增值稅（2026 版本試算）</div>
-          <div class="kpi-value" id="kpiTax">--</div>
-          <div class="kpi-sub" id="kpiTaxSub">--</div>
-        </div>
-        <div class="kpi-card" id="kpiRiskCard">
-          <div class="kpi-label">④ 私設與預告登記風險燈號</div>
-          <div class="kpi-value" id="kpiRisk">--</div>
-          <div class="kpi-sub" id="kpiRiskSub">--</div>
-        </div>
-      </div>
-
-      <!-- 3. Transcript Body Sections in Tele-transmission Order -->
-      <div id="transcriptContent"></div>
-
-      <!-- 4. JS Deterministic LVIT Breakdown Box -->
-      <div class="tax-calc-box" id="taxBreakdownBox" style="display:none;"></div>
-
-      <!-- 5. Consolidated Notes & Remarks Placed at the Very Bottom -->
+      <!-- Bottom Whitespace Area: 4 Summary Cards at Top + Segmented Calculation Formulas & Notes -->
       <div class="bottom-notes-box" id="bottomNotesBox">
-        <div class="bottom-notes-title">📌 綜合備註與試算說明</div>
-        <div class="note-item" id="bottomLoanRuleNote">
-          <strong>【貸款與推估總價計算規則（僅採計銀行、農會、信用合作社，私人借貸除外）】</strong><br>
-          <span id="topCalcRuleText">最高限額抵押權設定金額 ÷ 1.2 ＝ 預估實際貸款金額（例如設定 663 萬 ÷ 1.2 ＝ 預估貸款 552.5 萬）；再分別除以 0.7（貸七成，552.5 萬 ÷ 0.7 ≒ 789 萬）與除以 0.8（貸八成，552.5 萬 ÷ 0.8 ≒ 691 萬），推估屋主取得總價區間。</span>
+        <div class="bottom-notes-title">📌 謄本精算明細與綜合備註（2026 版本試算）</div>
+
+        <!-- 4 Summary Cards at the very top of bottom notes (no "綜合總初估與風險判斷" title text) -->
+        <div id="summaryBelowBox" style="display:none; margin-bottom:10px;">
+          <div class="kpi-grid-compact">
+            <div class="kpi-card-compact">
+              <div class="kpi-label-compact">建物總坪數（含公設／附屬）</div>
+              <div class="kpi-val-compact" id="sumAreaVal">--</div>
+              <div class="kpi-sub-compact" id="sumAreaSub">--</div>
+            </div>
+            <div class="kpi-card-compact">
+              <div class="kpi-label-compact">推估屋主取得總價（7～8成）</div>
+              <div class="kpi-val-compact" id="sumPriceVal">--</div>
+              <div class="kpi-sub-compact" id="sumPriceSub">--</div>
+            </div>
+            <div class="kpi-card-compact">
+              <div class="kpi-label-compact">預估土地增值稅（自用／一般）</div>
+              <div class="kpi-val-compact" id="sumTaxVal">--</div>
+              <div class="kpi-sub-compact" id="sumTaxSub">--</div>
+            </div>
+            <div class="kpi-card-compact" id="sumRiskCard">
+              <div class="kpi-label-compact">私設與預告登記風險燈號</div>
+              <div class="kpi-val-compact" id="sumRiskVal">--</div>
+              <div class="kpi-sub-compact" id="sumRiskSub">--</div>
+            </div>
+          </div>
         </div>
-        <div class="note-item warn-note" id="oldTranscriptBanner" style="display:none;"></div>
-        <div class="note-item muted-note">
+
+        <div id="bottomDynamicNotes"></div>
+        <div class="note-card muted-note">
           ※ 本系統每年皆可使用（目前為 2026 版本），由 JavaScript 精算引擎依據台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動試算土增稅；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
         </div>
       </div>
     </div>
 
     <footer>
-      <img class="footer-logo" src="data:image/png;base64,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" alt="K. Studio Logo" />
+      <img class="footer-logo" src="data:image/png;base64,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" alt="K. Studio Logo" />
       <span>Designed &amp; Maintained by K. Studio</span>
     </footer>
   </div>
 
   <script>
-    let selectedFiles = [];
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
 
-    // 115年基期（100%）之台灣歷年消費者物價總指數（CPI）精算對照表
+    let selectedFiles = [];
+    let renderedPages = []; // { origOrder, fileName, pageNum, totalPages, baseDataUrl, base64, width, height }
+    let currentParsedRaw = null;
+
+    // Document type sorting priority:
+    // 1: 建物謄本 -> 2: 土地謄本 -> 3: 建物測量成果平面圖 -> 4: 地籍圖 -> 5: 其他附件
+    const DOC_TYPE_META = {
+      building_transcript: { rank: 1, label: '① 建物謄本' },
+      land_transcript:     { rank: 2, label: '② 土地謄本' },
+      survey_map:          { rank: 3, label: '③ 建物測量成果平面圖' },
+      cadastral_map:       { rank: 4, label: '④ 地籍圖' },
+      other:               { rank: 5, label: '⑤ 補充圖資' }
+    };
+
+    function guessDocRankFromFilename(name) {
+      const n = String(name || '');
+      if (n.includes('建物') || n.includes('建號') || (n.includes('號') && n.includes('樓'))) return 1;
+      if (n.includes('土地') || n.includes('地號')) return 2;
+      if (n.includes('測量') || n.includes('成果') || n.includes('平面')) return 3;
+      if (n.includes('地籍')) return 4;
+      return 5;
+    }
+
+    // 2026年（民國115年基期＝100%）之台灣歷年消費者物價總指數（CPI）官方精算對照表
+    const DEFAULT_EMBEDDED_API_KEY = "";
+
     const CPI_BY_YEAR = {
       48: 1020.0, 49: 860.0, 50: 830.0, 51: 810.0, 52: 795.0, 53: 795.0, 54: 796.0,
       55: 775.0, 56: 750.0, 57: 695.0, 58: 660.0, 59: 635.0, 60: 625.0, 61: 605.0,
@@ -696,14 +728,15 @@
       90: 137.0, 91: 137.3, 92: 137.7, 93: 135.5, 94: 132.4, 95: 131.6, 96: 129.3,
       97: 124.9, 98: 126.0, 99: 124.8, 100: 123.1, 101: 120.7, 102: 119.8, 103: 118.4,
       104: 118.8, 105: 117.1, 106: 116.4, 107: 114.8, 108: 114.2, 109: 114.5, 110: 112.3,
-      111: 109.1, 112: 106.4, 113: 104.2, 114: 101.8, 115: 100.0
+      111: 108.5, 112: 106.0, 113: 103.8, 114: 102.0, 115: 100.0
     };
 
     const CPI_EXACT_YM = {
       "74-9": 195.1, "074-09": 195.1,
       "84-9": 145.6, "084-09": 145.6,
       "112-1": 107.3, "112-01": 107.3,
-      "112-10": 105.1
+      "112-10": 105.1,
+      "114-5": 102.2, "114-05": 102.2
     };
 
     function lookupCPI(rocYear, rocMonth) {
@@ -713,35 +746,53 @@
       if (CPI_EXACT_YM[key1]) return CPI_EXACT_YM[key1];
       if (CPI_EXACT_YM[key2]) return CPI_EXACT_YM[key2];
       if (CPI_BY_YEAR[rocYear]) return CPI_BY_YEAR[rocYear];
-      if (rocYear > 115) return 100.0;
+      if (rocYear >= 115) return 100.0;
       return 1020.0;
     }
 
-    const LAND_ASSESSED_INDEX = {
-      95: 52.0, 96: 54.5, 97: 56.8, 98: 57.2, 99: 60.5,
-      100: 65.8, 101: 71.5, 102: 78.2, 103: 85.6, 104: 91.8,
-      105: 94.5, 106: 92.8, 107: 91.5, 108: 91.6, 109: 92.2,
-      110: 93.4, 111: 95.8, 112: 97.6, 113: 98.8, 114: 95.2,
+    // 2026年（民國115年）官方公告土地現值調整基準（新北市115年較114年+3.9%、較113年+9.54%；台北市115年較114年-0.31%）
+    const LAND_ASSESSED_INDEX_NTPC = {
+      95: 50.0, 96: 52.5, 97: 54.8, 98: 55.2, 99: 58.5,
+      100: 63.8, 101: 69.5, 102: 76.2, 103: 83.6, 104: 89.8,
+      105: 92.5, 106: 90.8, 107: 89.5, 108: 89.6, 109: 90.2,
+      110: 88.5, 111: 90.2, 112: 91.0, 113: 91.29, 114: 96.25,
       115: 100.0
     };
 
-    function estimateCurrentYearLandValue(oldValPerM2, oldRocYear, targetRocYear = 115) {
-      if (!oldValPerM2 || oldValPerM2 <= 0) return { val: 0, pct: 0 };
-      if (!oldRocYear || oldRocYear >= targetRocYear) return { val: oldValPerM2, pct: 0 };
-      const oldIdx = LAND_ASSESSED_INDEX[oldRocYear] || 95.2;
-      const targetIdx = LAND_ASSESSED_INDEX[targetRocYear] || 100.0;
-      const ratio = targetIdx / oldIdx;
-      const projectedVal = Math.round(oldValPerM2 * ratio);
-      const pctChange = ((ratio - 1) * 100).toFixed(1);
-      return { val: projectedVal, pct: Number(pctChange) };
-    }
+    const LAND_ASSESSED_INDEX_TPE = {
+      110: 93.0, 111: 95.5, 112: 97.5, 113: 98.8, 114: 100.31,
+      115: 100.0
+    };
 
-    let currentParsedRaw = null;
+    function estimate2026LandValue(oldValPerM2, oldRocYear, city = '新北市') {
+      if (!oldValPerM2 || oldValPerM2 <= 0) return { val: 0, pct: 0, noteLabel: '' };
+      if (!oldRocYear || oldRocYear >= 115) return { val: oldValPerM2, pct: 0, noteLabel: '' };
+
+      const isTaipei = String(city || '').includes('台北') || String(city || '').includes('臺北');
+      const idxTable = isTaipei ? LAND_ASSESSED_INDEX_TPE : LAND_ASSESSED_INDEX_NTPC;
+      const oldIdx = idxTable[oldRocYear] || (isTaipei ? 100.31 : 96.25);
+      const ratio = 100.0 / oldIdx;
+      const projectedVal = Math.round(oldValPerM2 * ratio);
+      const pctChange = ((ratio - 1) * 100).toFixed(2);
+      const regionTag = isTaipei ? '台北市115年官方調幅' : '新北市115年官方調幅';
+      return { val: projectedVal, pct: Number(pctChange), noteLabel: regionTag };
+    }
 
     function runDeterministicCalculator(raw, overrideCurrentValPerM2 = null) {
       currentParsedRaw = raw;
       const num = raw.numeric || {};
-      const TARGET_ROC_YEAR = 115;
+      const BASE_ROC_YEAR_2026 = 115; // 固定以 2026 年（民國 115 年）為本年度精算基準
+      const nowDate = new Date();
+      const nowMonth = nowDate.getMonth() + 1;
+
+      // 0. 建物屋齡精算（以 2026 年／民國 115 年扣減建築完成民國年月）
+      const bYear = Number(num.building_complete_roc_year) || 0;
+      const bMonth = Number(num.building_complete_roc_month) || 6;
+      let exactBuildingAgeStr = '';
+      if (bYear > 0 && bYear <= BASE_ROC_YEAR_2026) {
+        const ageVal = Math.max(0, (BASE_ROC_YEAR_2026 - bYear) + ((nowMonth - bMonth) / 12));
+        exactBuildingAgeStr = `${ageVal.toFixed(1)} 年`;
+      }
 
       // 1. 坪數與公設比精算
       const M2_TO_PING = 0.3025;
@@ -756,20 +807,31 @@
       const totalPing = totalM2 * M2_TO_PING;
       const publicRatio = totalPing > 0 ? ((commonPing / totalPing) * 100) : 0;
 
-      const totalPingText = totalPing > 0 ? `${totalPing.toFixed(3)} 坪` : (raw.kpi?.total_ping || '--');
-      const totalPingSub = totalPing > 0
-        ? `主建 ${mainPing.toFixed(2)}坪 ＋ 附屬 ${subPing.toFixed(2)}坪 ＋ 公設 ${commonPing.toFixed(2)}坪（公設比 ${publicRatio.toFixed(1)}%）`
-        : (raw.kpi?.total_ping_sub || '');
-
-      // 2. 金融機構（僅限銀行、農會、信用合作社，私人借貸除外）設定與取得總價精算
+      // 2. 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件；繼承與贈與不適用）
       const bankMaxLoan = Number(num.bank_first_mortgage_ntd) || 0;
       const bankName = num.bank_institution_name || '金融機構';
-      let estPriceText = '無金融機構設定參考（早期取得或僅私人借貸）';
-      let estPriceSub = '他項權利部無銀行／農會／信用合作社抵押設定（私人借貸不列入計算）';
-      let loanBlueBoxText = '';
-      let topRuleDynamicText = '最高限額抵押權設定金額 ÷ 1.2 ＝ 預估實際貸款金額（例如設定 663 萬 ÷ 1.2 ＝ 預估貸款 552.5 萬）；再分別除以 0.7（貸七成，552.5 萬 ÷ 0.7 ≒ 789 萬）與除以 0.8（貸八成，552.5 萬 ÷ 0.8 ≒ 691 萬），推估屋主取得總價區間。';
+      const hasPrivateLoan = Boolean(num.has_private_mortgage);
+      const acqReason = String(num.acquisition_reason || '').trim();
+      const isInheritanceOrGift = acqReason.includes('繼承') || acqReason.includes('贈與');
+      const acqYear = Number(num.acquisition_roc_year) || Number(num.land_prev_roc_year) || 0;
+      const yearsSinceAcq = acqYear > 0 ? (BASE_ROC_YEAR_2026 - acqYear) : -1;
+      const isWithin20Years = (acqYear > 0 && yearsSinceAcq <= 20);
 
-      if (bankMaxLoan > 0) {
+      let loanCardHtml = '';
+      let loanOverlayShort = '';
+      let canEstimatePurchasePrice = false;
+
+      if (isInheritanceOrGift) {
+        loanOverlayShort = `登記原因為【${acqReason || '繼承／贈與'}】，不適用買賣取得成本推估`;
+        loanCardHtml = `
+          <div class="note-card-heading">🏦 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件）</div>
+          <ul class="note-bullet-list">
+            <li style="color:#b45309;"><strong>⚠ 繼承／贈與不適用提醒：</strong>本案所有權登記原因為「<strong>${acqReason || '繼承／贈與'}</strong>」（非買賣取得），<strong>繼承與贈與不適用買賣取得成本推估</strong>${bankMaxLoan > 0 ? `（他項權利部【${bankName}】設定 ${Math.round(bankMaxLoan / 10000).toLocaleString()} 萬元僅供參考現行設定額度）` : ''}。</li>
+            <li style="color:#475569; font-weight:500;"><strong>推算規則說明：</strong>「設定金額 ÷ 1.2 = 銀行借出金額 , ÷ 0.7（或 0.8）是推算屋主可能購買成本」之取得成本推估適用於近 20 年內買賣登記之物件（系統自動逐年比對）；繼承、贈與或超過 20 年取得均不適用買價回推。</li>
+          </ul>
+        `;
+      } else if (bankMaxLoan > 0 && (isWithin20Years || acqYear === 0)) {
+        canEstimatePurchasePrice = true;
         const settingWan = bankMaxLoan / 10000;
         const exactLoanWan = settingWan / 1.2;
         const exactLoanStr = Number.isInteger(exactLoanWan) ? exactLoanWan.toString() : exactLoanWan.toFixed(1);
@@ -777,26 +839,53 @@
         const price70Wan = Math.round(exactLoanWan / 0.7);
         const price80Wan = Math.round(exactLoanWan / 0.8);
 
-        estPriceText = `${price70Wan.toLocaleString()}萬 ～ ${price80Wan.toLocaleString()}萬`;
-        estPriceSub = `${bankName}設定 ${settingWan.toLocaleString()}萬｜預估貸款 ${exactLoanStr}萬（約 ${shortLoanInt}萬），貸七八成推估總價`;
-        loanBlueBoxText = `預估貸款為 ${exactLoanStr} 萬（約 ${shortLoanInt} 萬），貸的成數約七八成，大概是總價 ${price70Wan.toLocaleString()} 萬到 ${price80Wan.toLocaleString()} 萬之間`;
-        topRuleDynamicText = `本案採計【${bankName}】設定 ${settingWan.toLocaleString()} 萬（私人／民間借貸已自動排除不計）：設定 ${settingWan.toLocaleString()} 萬 ÷ 1.2 ＝ 預估貸款 ${exactLoanStr} 萬（約 ${shortLoanInt} 萬）；若貸七成（${exactLoanStr} 萬 ÷ 0.7）≒ ${price70Wan.toLocaleString()} 萬，若貸八成（${exactLoanStr} 萬 ÷ 0.8）≒ ${price80Wan.toLocaleString()} 萬。`;
+        loanOverlayShort = `預估貸款 ${exactLoanStr} 萬，貸七八成推估總價 ${price70Wan.toLocaleString()} 萬～${price80Wan.toLocaleString()} 萬`;
+        loanCardHtml = `
+          <div class="note-card-heading">🏦 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件）</div>
+          <ul class="note-bullet-list">
+            <li><strong>採計機構與設定金額：</strong>【${bankName}】最高限額抵押權設定 <strong>${settingWan.toLocaleString()} 萬元</strong>${acqYear > 0 ? `（民國 ${acqYear} 年${acqReason || '買賣'}取得，距今約 ${yearsSinceAcq} 年，符合近 20 年內買賣條件）` : ''}</li>
+            <li><strong>推估銀行實際借出金額：</strong>設定 ${settingWan.toLocaleString()} 萬 ÷ 1.2 ＝ <strong>${exactLoanStr} 萬元</strong>（約 ${shortLoanInt} 萬元）</li>
+            <li><strong>推估屋主取得成本：</strong>貸七成（${exactLoanStr} 萬 ÷ 0.7）≒ <strong>${price70Wan.toLocaleString()} 萬元</strong> ｜ 貸八成（${exactLoanStr} 萬 ÷ 0.8）≒ <strong>${price80Wan.toLocaleString()} 萬元</strong> ｜ <span style="background:#fef08a; color:#07377a; padding:1px 7px; border-radius:4px; font-weight:900;">預估總價 ${price70Wan.toLocaleString()} 萬 ～ ${price80Wan.toLocaleString()} 萬</span></li>
+            <li style="color:#475569; font-weight:500;"><strong>推算規則說明：</strong>「設定金額 ÷ 1.2 = 銀行借出金額 , ÷ 0.7（或 0.8）是推算屋主可能購買成本」之取得成本推估適用於近 20 年內買賣登記之物件（系統自動逐年比對）；繼承、贈與或超過 20 年取得均不適用買價回推。</li>
+          </ul>
+        `;
+      } else if (bankMaxLoan > 0 && !isWithin20Years) {
+        const settingWan = bankMaxLoan / 10000;
+        const exactLoanWan = settingWan / 1.2;
+        const exactLoanStr = Number.isInteger(exactLoanWan) ? exactLoanWan.toString() : exactLoanWan.toFixed(1);
+        loanOverlayShort = `設定 ${settingWan.toLocaleString()} 萬（推估借貸約 ${exactLoanStr} 萬；非近20年買賣，不回推買價）`;
+        loanCardHtml = `
+          <div class="note-card-heading">🏦 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件）</div>
+          <ul class="note-bullet-list">
+            <li style="color:#b45309;"><strong>⚠ 超過 20 年取得物件提醒：</strong>本案登記取得時間為民國 <strong>${acqYear} 年</strong>（距今已約 <strong>${yearsSinceAcq} 年</strong>，超過 20 年），此筆【${bankName}】設定 ${settingWan.toLocaleString()} 萬元（推估借貸約 ${exactLoanStr} 萬元）屬持有多年後之融資設定，<strong>非近 20 年內買賣取得房貸，故不進行買入取得總價推估</strong>。</li>
+            <li style="color:#475569; font-weight:500;"><strong>推算規則說明：</strong>「設定金額 ÷ 1.2 = 銀行借出金額 , ÷ 0.7（或 0.8）是推算屋主可能購買成本」之取得成本推估適用於近 20 年內買賣登記之物件（系統自動逐年比對）；繼承、贈與或超過 20 年取得均不適用買價回推。</li>
+          </ul>
+        `;
+      } else {
+        loanCardHtml = `
+          <div class="note-card-heading">🏦 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件）</div>
+          <ul class="note-bullet-list">
+            <li>${hasPrivateLoan ? '<strong>⚠ 私人／民間借貸提醒：</strong>本案他項權利部僅有民間／私人借貸設定，無銀行、農會或信用合作社房貸設定，不適用取得成本推估。' : '本案他項權利部無銀行、農會或信用合作社抵押設定。'}</li>
+            <li style="color:#475569; font-weight:500;"><strong>推算規則說明：</strong>「設定金額 ÷ 1.2 = 銀行借出金額 , ÷ 0.7（或 0.8）是推算屋主可能購買成本」之取得成本推估適用於近 20 年內買賣登記之物件（系統自動逐年比對）；繼承、贈與或超過 20 年取得均不適用買價回推。</li>
+          </ul>
+        `;
       }
 
-      // 3. 土地增值稅精算 ＋ 舊版謄本自動防呆偵測
+      // 3. 2026年（民國115年）土地增值稅精算 ＋ 舊版謄本自動防呆偵測
+      const cityStr = String(num.city || '新北市');
       const landTotalM2 = Number(num.land_total_m2) || 0;
       const shareNum = Number(num.land_share_numerator) || 0;
       const shareDen = Number(num.land_share_denominator) || 1;
       const transcriptUnitVal = Number(num.land_current_value_per_m2) || 0;
-      const transcriptValYear = Number(num.land_current_roc_year) || Number(num.query_roc_year) || TARGET_ROC_YEAR;
+      const transcriptValYear = Number(num.land_current_roc_year) || Number(num.query_roc_year) || BASE_ROC_YEAR_2026;
       const prevUnitVal = Number(num.land_prev_value_per_m2) || 0;
       const prevYear = Number(num.land_prev_roc_year) || 0;
       const prevMonth = Number(num.land_prev_roc_month) || 1;
 
-      const isOldTranscript = (transcriptValYear > 0 && transcriptValYear < TARGET_ROC_YEAR);
+      const isOldTranscript = (transcriptValYear > 0 && transcriptValYear < BASE_ROC_YEAR_2026);
       const autoProjection = isOldTranscript
-        ? estimateCurrentYearLandValue(transcriptUnitVal, transcriptValYear, TARGET_ROC_YEAR)
-        : { val: transcriptUnitVal, pct: 0 };
+        ? estimate2026LandValue(transcriptUnitVal, transcriptValYear, cityStr)
+        : { val: transcriptUnitVal, pct: 0, noteLabel: '' };
 
       let effectiveCurrentUnitVal = transcriptUnitVal;
       let valSourceMode = 'official';
@@ -808,12 +897,11 @@
         valSourceMode = 'auto_projected';
       }
 
-      const sellRocYear = TARGET_ROC_YEAR;
+      const sellRocYear = BASE_ROC_YEAR_2026;
       const sellRocMonth = 12;
 
-      let lvitText = '資料不足（請確認土地謄本現值欄位）';
-      let lvitSub = '';
-      let breakdownHtml = '';
+      let lvitHtml = '';
+      let lvitOverlayShort = '';
       let foolproofLandNote = '';
 
       if (landTotalM2 > 0 && shareNum > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
@@ -823,23 +911,22 @@
 
         const totalCurrentVal = effectiveCurrentUnitVal * myLandM2;
         const adjustedPrevValB = prevUnitVal * (cpiPct / 100) * myLandM2;
-        const rawDiff = totalCurrentVal - adjustedPrevValB;
-        const incrementA = Math.max(0, rawDiff);
+        const incrementA = Math.max(0, totalCurrentVal - adjustedPrevValB);
 
         const selfUseTax = Math.round(incrementA * 0.10);
 
         const holdingYears = Math.max(0, (sellRocYear - prevYear) + ((sellRocMonth - prevMonth) / 12));
         let reductionRate = 0;
-        let reductionLabel = '未滿20年（無長期持有減徵）';
+        let reductionLabel = '未滿 20 年（無長期持有減徵）';
         if (holdingYears >= 40) {
           reductionRate = 0.40;
-          reductionLabel = `至115年持有約 ${holdingYears.toFixed(1)} 年（滿40年，超額稅率減徵 40%）`;
+          reductionLabel = `至 115 年持有約 ${holdingYears.toFixed(1)} 年（滿 40 年，超額稅率減徵 40%）`;
         } else if (holdingYears >= 30) {
           reductionRate = 0.30;
-          reductionLabel = `至115年持有約 ${holdingYears.toFixed(1)} 年（滿30年，超額稅率減徵 30%）`;
+          reductionLabel = `至 115 年持有約 ${holdingYears.toFixed(1)} 年（滿 30 年，超額稅率減徵 30%）`;
         } else if (holdingYears >= 20) {
           reductionRate = 0.20;
-          reductionLabel = `至115年持有約 ${holdingYears.toFixed(1)} 年（滿20年，超額稅率減徵 20%）`;
+          reductionLabel = `至 115 年持有約 ${holdingYears.toFixed(1)} 年（滿 20 年，超額稅率減徵 20%）`;
         }
 
         const multiple = adjustedPrevValB > 0 ? (incrementA / adjustedPrevValB) : 0;
@@ -862,59 +949,135 @@
         }
 
         const generalTax = Math.max(0, Math.round((incrementA * effectiveRate) - (adjustedPrevValB * deductCoeff)));
-
         const selfWan = (selfUseTax / 10000).toFixed(1);
         const genWan = (generalTax / 10000).toFixed(1);
 
-        lvitText = `自用 ${selfWan}萬 ／ 一般 ${genWan}萬`;
+        lvitOverlayShort = `預估土增稅(2026基準)：自用 ${selfWan}萬 ／ 一般 ${genWan}萬`;
+
         if (valSourceMode === 'auto_projected') {
-          lvitSub = `⚠ 舊版${transcriptValYear}年謄本（舊現值${transcriptUnitVal.toLocaleString()}）→ 已自動推估115年現值 ${effectiveCurrentUnitVal.toLocaleString()}元/㎡（+${autoProjection.pct}%）試算`;
-          foolproofLandNote = `【舊版謄本防呆註記】原謄本記載為民國 ${transcriptValYear} 年舊公告現值（${transcriptUnitVal.toLocaleString()} 元/㎡），系統已自動依歷年現值調幅推估 115年（2026年）新現值約 ${effectiveCurrentUnitVal.toLocaleString()} 元/㎡（+${autoProjection.pct}%）並套用計算；若已查詢該地號 115 年精確現值，可於上方直接修改覆蓋。`;
+          const signStr = autoProjection.pct >= 0 ? `+${autoProjection.pct}%` : `${autoProjection.pct}%`;
+          foolproofLandNote = `⚠ 舊版謄本現值提醒：原謄本記載為民國 ${transcriptValYear} 年舊公告現值（${transcriptUnitVal.toLocaleString()} 元/㎡），系統已依【${autoProjection.noteLabel} ${signStr}】推估 2026 年（民國 115 年）新現值約 ${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ 並套用計算；若已查詢該地號 115 年精確現值，可於上方直接修改覆蓋。`;
         } else if (valSourceMode === 'manual_override') {
-          lvitSub = `已套用自訂115年現值 ${effectiveCurrentUnitVal.toLocaleString()}元/㎡（原舊謄本${transcriptValYear}年現值 ${transcriptUnitVal.toLocaleString()}元）`;
-          foolproofLandNote = `【舊版謄本現值已手動更新】原謄本為民國 ${transcriptValYear} 年舊現值（${transcriptUnitVal.toLocaleString()} 元/㎡），目前已改採輸入之 115 年新現值（${effectiveCurrentUnitVal.toLocaleString()} 元/㎡）精算。`;
-        } else {
-          lvitSub = `精確稅額：自用 ${selfUseTax.toLocaleString()}元 ｜ 一般 ${generalTax.toLocaleString()}元（CPI ${cpiPct}%）`;
+          foolproofLandNote = `✓ 舊版謄本現值已手動更新：原謄本為民國 ${transcriptValYear} 年舊現值（${transcriptUnitVal.toLocaleString()} 元/㎡），目前已改採輸入之 115 年新現值（${effectiveCurrentUnitVal.toLocaleString()} 元/㎡）精算。`;
         }
 
         const est3Pct = Math.round(transcriptUnitVal * 1.03);
         const est5Pct = Math.round(transcriptUnitVal * 1.05);
         const est6Pct = Math.round(transcriptUnitVal * 1.06);
 
-        breakdownHtml = `
-          <div class="tax-calc-title">📊 土地增值稅明細驗算（目前為 2026 版本）</div>
-          <div class="no-print" style="background:#eff6ff; padding:12px 14px; border-radius:10px; margin-bottom:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-            <label for="overrideValInput" style="font-weight:800; color:#0f3d7a; font-size:0.95rem;">套用之 115年公告現值 (元/㎡)：</label>
-            <input type="number" id="overrideValInput" value="${effectiveCurrentUnitVal}" style="width:140px; padding:7px 10px; border:1.5px solid #3b82f6; border-radius:8px; font-size:16px; font-weight:800; color:#07377a;" onchange="recalcWithNewLandVal(this.value)" />
-            <button type="button" class="btn btn-secondary" style="padding:7px 11px; font-size:0.88rem;" onclick="recalcWithNewLandVal(${est3Pct})">+3% (${est3Pct.toLocaleString()})</button>
-            <button type="button" class="btn btn-secondary" style="padding:7px 11px; font-size:0.88rem;" onclick="recalcWithNewLandVal(${est5Pct})">+5% (${est5Pct.toLocaleString()})</button>
-            <button type="button" class="btn btn-secondary" style="padding:7px 11px; font-size:0.88rem;" onclick="recalcWithNewLandVal(${est6Pct})">+6% (${est6Pct.toLocaleString()})</button>
-            <a href="https://www.land.ntpc.gov.tw/cl.aspx?n=10935" target="_blank" rel="noopener noreferrer" style="font-size:0.9rem; color:#0b4a9f; font-weight:800; text-decoration:underline; margin-left:auto;">查新北115年現值 ↗</a>
+        const bottomOldNoteHtml = foolproofLandNote
+          ? `<div style="margin-top:8px; padding:7px 10px; background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; color:#92400e; font-size:0.88rem; font-weight:700;">${foolproofLandNote}</div>`
+          : '';
+
+        lvitHtml = `
+          <div class="note-card-heading">📊 土地增值稅精算明細（2026 年／民國 115 年官方基準）</div>
+          <div class="no-print" style="background:#eff6ff; padding:8px 10px; border-radius:8px; margin-bottom:8px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; border:1px solid #93c5fd;">
+            <label for="overrideValInput" style="font-weight:800; color:#0f3d7a; font-size:0.9rem;">套用 115 年公告現值 (元/㎡)：</label>
+            <input type="number" id="overrideValInput" value="${effectiveCurrentUnitVal}" style="width:125px; padding:5px 8px; border:1.5px solid #3b82f6; border-radius:6px; font-size:15px; font-weight:800; color:#07377a;" onchange="recalcWithNewLandVal(this.value)" />
+            <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est3Pct})">+3% (${est3Pct.toLocaleString()})</button>
+            <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est5Pct})">+5% (${est5Pct.toLocaleString()})</button>
+            <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est6Pct})">+6% (${est6Pct.toLocaleString()})</button>
+            <a href="https://www.land.ntpc.gov.tw/cl.aspx?n=10935" target="_blank" rel="noopener noreferrer" style="font-size:0.86rem; color:#0b4a9f; font-weight:800; text-decoration:underline; margin-left:auto;">查新北115年現值 ↗</a>
           </div>
-          <div>1. <strong>持分土地面積</strong>：${landTotalM2} ㎡ × (${shareNum} / ${shareDen}) ＝ <strong>${myLandM2.toFixed(4)} ㎡</strong>（約 ${myLandPing.toFixed(3)} 坪）</div>
-          <div>2. <strong>115年公告現值總額（${valSourceMode === 'official' ? '謄本現行值' : valSourceMode === 'auto_projected' ? '舊版自動推估115年新現值' : '手動輸入115年新現值'}）</strong>：${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(totalCurrentVal).toLocaleString()} 元</strong></div>
-          <div>3. <strong>物價指數（CPI）調整後前次現值 (b)</strong>：前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× CPI <strong>${cpiPct}%</strong> × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(adjustedPrevValB).toLocaleString()} 元</strong></div>
-          <div>4. <strong>土地漲價總數額 (a)</strong>：${Math.round(totalCurrentVal).toLocaleString()} − ${Math.round(adjustedPrevValB).toLocaleString()} ＝ <strong>${Math.round(incrementA).toLocaleString()} 元</strong>（漲價倍數：<strong>${multiple.toFixed(2)} 倍</strong>）</div>
-          <div>5. <strong>稅率與年資評判</strong>：${bracketName}；${reductionLabel}，實際適用一般稅率 <strong>${(effectiveRate * 100).toFixed(1)}%</strong></div>
-          <div>6. <strong>出售預估稅額（2026 版本試算）</strong>：自用住宅（10%）＝ <strong style="color:#07377a;">${selfUseTax.toLocaleString()}} 元（約 ${selfWan} 萬）</strong> ｜ 一般用地 ＝ <strong style="color:#07377a;">${generalTax.toLocaleString()}} 元（約 ${genWan} 萬）</strong></div>
+          <ul class="note-bullet-list">
+            <li><strong>持分土地面積：</strong>${landTotalM2} ㎡ × (${shareNum} / ${shareDen}) ＝ <strong>${myLandM2.toFixed(4)} ㎡</strong>（約 ${myLandPing.toFixed(3)} 坪）</li>
+            <li><strong>115 年（2026）公告現值總額：</strong>${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(totalCurrentVal).toLocaleString()} 元</strong></li>
+            <li><strong>CPI 調整後前次現值 (b)：</strong>前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× 2026基期 CPI <strong>${cpiPct}%</strong> × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(adjustedPrevValB).toLocaleString()} 元</strong></li>
+            <li><strong>土地漲價總數額 (a)：</strong>${Math.round(totalCurrentVal).toLocaleString()} − ${Math.round(adjustedPrevValB).toLocaleString()} ＝ <strong>${Math.round(incrementA).toLocaleString()} 元</strong>（漲價倍數：<strong>${multiple.toFixed(2)} 倍</strong>）</li>
+            <li><strong>稅率與持有年資評判：</strong>${bracketName}；${reductionLabel}，實際適用一般稅率 <strong>${(effectiveRate * 100).toFixed(1)}%</strong></li>
+          </ul>
+          <div class="lvit-final-box">
+            <div class="lvit-box-header">💰 預估土增稅（2026 年／民國 115 年基準）</div>
+            <div class="lvit-two-cols">
+              <div class="lvit-col-item">自用住宅（10%）：<strong>${selfUseTax.toLocaleString()} 元（約 ${selfWan} 萬）</strong></div>
+              <div class="lvit-col-item">一般用地（累進）：<strong>${generalTax.toLocaleString()} 元（約 ${genWan} 萬）</strong></div>
+            </div>
+            ${incrementA <= 0 ? '<div style="margin-top:6px; font-size:0.86rem; font-weight:700; color:#07377a;">※ 說明：前次移轉現值經 2026 基期 CPI 物價指數調整後（b）大於或等於本次公告現值總額，土地漲價總數額為 0，故預估土增稅為 0 元（若該地號 115 年實際公告現值更高，可於上方輸入框調整試算）。</div>' : ''}
+          </div>
+          ${bottomOldNoteHtml}
         `;
       }
 
+      const totalPingStr = totalPing > 0 ? `${totalPing.toFixed(3)} 坪` : '--';
+      const totalPingSubStr = totalPing > 0
+        ? `主建 ${mainPing.toFixed(2)}坪 ＋ 附屬 ${subPing.toFixed(2)}坪 ＋ 公設 ${commonPing.toFixed(2)}坪（公設比 ${publicRatio.toFixed(1)}%）`
+        : '請核對建物標示部面積';
+
+      let sumPriceValStr = '無擔保設定參考';
+      let sumPriceSubStr = '無銀行／農會／信用合作社設定或非近20年內買賣';
+      if (isInheritanceOrGift) {
+        sumPriceValStr = `繼承／贈與不適用`;
+        sumPriceSubStr = `登記原因為【${acqReason || '繼承／贈與'}】，不適用買賣取得成本推估`;
+      } else if (canEstimatePurchasePrice) {
+        const settingWan = bankMaxLoan / 10000;
+        const exactLoanWan = settingWan / 1.2;
+        const exactLoanStr = Number.isInteger(exactLoanWan) ? exactLoanWan.toString() : exactLoanWan.toFixed(1);
+        const price70Wan = Math.round(exactLoanWan / 0.7);
+        const price80Wan = Math.round(exactLoanWan / 0.8);
+        sumPriceValStr = `${price70Wan.toLocaleString()}萬 ～ ${price80Wan.toLocaleString()}萬`;
+        sumPriceSubStr = `${bankName}設定 ${settingWan.toLocaleString()}萬 ÷ 1.2 ＝ 預估貸款 ${exactLoanStr}萬，貸七八成推估總價`;
+      } else if (bankMaxLoan > 0 && !isWithin20Years) {
+        const settingWan = bankMaxLoan / 10000;
+        sumPriceValStr = `非近20年買賣不回推`;
+        sumPriceSubStr = `民國 ${acqYear} 年取得（距今約 ${yearsSinceAcq} 年），${bankName}設定 ${settingWan.toLocaleString()}萬屬非買賣取得推估範圍`;
+      } else if (hasPrivateLoan) {
+        sumPriceValStr = `私人借貸不列入`;
+        sumPriceSubStr = `僅有民間／私人借貸設定，不適用銀行房貸成數回推`;
+      }
+
+      let sumTaxValStr = '資料不足';
+      let sumTaxSubStr = '請確認土地現值與前次移轉資料';
+      if (landTotalM2 > 0 && shareNum > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
+        const myLandM2 = landTotalM2 * (shareNum / shareDen);
+        const cpiPct = lookupCPI(prevYear, prevMonth);
+        const totalCurrentVal = effectiveCurrentUnitVal * myLandM2;
+        const adjustedPrevValB = prevUnitVal * (cpiPct / 100) * myLandM2;
+        const incrementA = Math.max(0, totalCurrentVal - adjustedPrevValB);
+        const selfUseTax = Math.round(incrementA * 0.10);
+        const holdingYears = Math.max(0, (sellRocYear - prevYear) + ((sellRocMonth - prevMonth) / 12));
+        let reductionRate = 0;
+        if (holdingYears >= 40) reductionRate = 0.40;
+        else if (holdingYears >= 30) reductionRate = 0.30;
+        else if (holdingYears >= 20) reductionRate = 0.20;
+        const multiple = adjustedPrevValB > 0 ? (incrementA / adjustedPrevValB) : 0;
+        let effectiveRate = 0.20, deductCoeff = 0;
+        if (multiple >= 1.0 && multiple < 2.0) {
+          effectiveRate = 0.20 + (0.10 * (1 - reductionRate));
+          deductCoeff = 0.10 * (1 - reductionRate);
+        } else if (multiple >= 2.0) {
+          effectiveRate = 0.20 + (0.20 * (1 - reductionRate));
+          deductCoeff = 0.30 * (1 - reductionRate);
+        }
+        const generalTax = Math.max(0, Math.round((incrementA * effectiveRate) - (adjustedPrevValB * deductCoeff)));
+        sumTaxValStr = `自用 ${(selfUseTax / 10000).toFixed(1)}萬 ／ 一般 ${(generalTax / 10000).toFixed(1)}萬`;
+        sumTaxSubStr = `前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（CPI ${cpiPct}% ／ 持有約 ${holdingYears.toFixed(1)} 年）`;
+      }
+
+      const riskInfo = raw.risk_summary || {};
+
       return {
-        totalPingText,
-        totalPingSub,
-        estPriceText,
-        estPriceSub,
-        loanBlueBoxText,
-        topRuleDynamicText,
-        lvitText,
-        lvitSub,
-        breakdownHtml,
-        isOldTranscript,
-        transcriptValYear,
-        transcriptUnitVal,
-        effectiveCurrentUnitVal,
-        foolproofLandNote
+        totalPing,
+        mainPing,
+        subPing,
+        commonPing,
+        publicRatio,
+        exactBuildingAgeStr,
+        loanCardHtml,
+        loanOverlayShort,
+        lvitHtml,
+        lvitOverlayShort,
+        foolproofLandNote,
+        summaryCardData: {
+          areaVal: totalPingStr,
+          areaSub: totalPingSubStr,
+          priceVal: sumPriceValStr,
+          priceSub: sumPriceSubStr,
+          taxVal: sumTaxValStr,
+          taxSub: sumTaxSubStr,
+          riskLevel: riskInfo.risk_level || (hasPrivateLoan ? 'high' : 'low'),
+          riskTitle: riskInfo.risk_title || (hasPrivateLoan ? '留意民間設定風險' : '依謄本權利部判讀'),
+          riskSub: riskInfo.risk_sub || '請核對他項權利部與其他登記事項（私設、預告登記、限制登記）'
+        }
       };
     }
 
@@ -922,20 +1085,66 @@
       const val = Number(newVal);
       if (!currentParsedRaw || !val || val <= 0) return;
       const calc = runDeterministicCalculator(currentParsedRaw, val);
-      document.getElementById('kpiTax').textContent = calc.lvitText;
-      document.getElementById('kpiTaxSub').textContent = calc.lvitSub;
-      const taxBox = document.getElementById('taxBreakdownBox');
-      if (calc.breakdownHtml) {
-        taxBox.style.display = 'block';
-        taxBox.innerHTML = calc.breakdownHtml;
-      }
-      const fpEl = document.getElementById('landFoolproofBadge');
-      if (fpEl && calc.foolproofLandNote) {
-        fpEl.textContent = calc.foolproofLandNote;
-      }
+      renderBottomNotes(currentParsedRaw, calc);
     }
 
     const SYSTEM_CPI_YEAR = 2026;
+    const STORAGE_KEY_NAME = 'kstudio_gemini_key';
+
+    function persistKeyEverywhere(val) {
+      if (!val) return false;
+      let savedAny = false;
+      try {
+        localStorage.setItem(STORAGE_KEY_NAME, val);
+        if (localStorage.getItem(STORAGE_KEY_NAME) === val) savedAny = true;
+      } catch (e) {}
+      try {
+        sessionStorage.setItem(STORAGE_KEY_NAME, val);
+        savedAny = true;
+      } catch (e) {}
+      try {
+        document.cookie = `${STORAGE_KEY_NAME}=${encodeURIComponent(val)}; max-age=315360000; path=/; SameSite=Lax`;
+        if (document.cookie.includes(STORAGE_KEY_NAME)) savedAny = true;
+      } catch (e) {}
+      try {
+        window.name = `KSTUDIO_KEY:${val}`;
+        savedAny = true;
+      } catch (e) {}
+      return savedAny;
+    }
+
+    function loadKeyFromAnywhere() {
+      // 1. Check embedded default key (if user downloaded permanent HTML copy)
+      if (DEFAULT_EMBEDDED_API_KEY && DEFAULT_EMBEDDED_API_KEY.trim().length > 10) {
+        return DEFAULT_EMBEDDED_API_KEY.trim();
+      }
+      // 2. Check localStorage
+      try {
+        const ls = (localStorage.getItem(STORAGE_KEY_NAME) || '').replace(/\s+/g, '').trim();
+        if (ls.length > 10) return ls;
+      } catch (e) {}
+      // 3. Check cookie
+      try {
+        const match = document.cookie.match(new RegExp('(?:^|; )' + STORAGE_KEY_NAME + '=([^;]*)'));
+        if (match && match[1]) {
+          const ck = decodeURIComponent(match[1]).replace(/\s+/g, '').trim();
+          if (ck.length > 10) return ck;
+        }
+      } catch (e) {}
+      // 4. Check sessionStorage
+      try {
+        const ss = (sessionStorage.getItem(STORAGE_KEY_NAME) || '').replace(/\s+/g, '').trim();
+        if (ss.length > 10) return ss;
+      } catch (e) {}
+      // 5. Check window.name
+      try {
+        if (window.name && window.name.startsWith('KSTUDIO_KEY:')) {
+          const wn = window.name.replace('KSTUDIO_KEY:', '').replace(/\s+/g, '').trim();
+          if (wn.length > 10) return wn;
+        }
+      } catch (e) {}
+      return '';
+    }
 
     function getCleanApiKey() {
       const inputEl = document.getElementById('apiKeyInput');
@@ -944,32 +1153,34 @@
       if (inputEl && rawVal !== cleaned && cleaned.length > 0) {
         inputEl.value = cleaned;
       }
-      return cleaned;
+      if (cleaned.length > 10) {
+        persistKeyEverywhere(cleaned);
+        return cleaned;
+      }
+      const fallback = loadKeyFromAnywhere();
+      if (fallback && inputEl && !inputEl.value) {
+        inputEl.value = fallback;
+      }
+      return fallback;
     }
 
     function onApiKeyInput() {
-      const val = getCleanApiKey();
+      const inputEl = document.getElementById('apiKeyInput');
+      const rawVal = inputEl ? String(inputEl.value || '') : '';
+      const trimmedLen = rawVal.replace(/\s+/g, '').length;
       const pill = document.getElementById('keyStatus');
       const fb = document.getElementById('keyFeedbackMsg');
-      if (val.length > 10) {
+      if (trimmedLen > 10) {
         pill.className = 'api-status-pill';
-        pill.textContent = '✓ 已偵測到 Gemini 金鑰';
-        if (fb) { fb.style.color = '#047857'; fb.textContent = '已輸入金鑰（長度 ' + val.length + ' 字元），可直接按「開始智能解析與深藍標註」或點「儲存並記憶金鑰」。'; }
+        pill.textContent = '✓ 已輸入 Gemini 金鑰';
+        if (fb) {
+          fb.style.color = '#047857';
+          fb.textContent = '已輸入金鑰（長度 ' + trimmedLen + ' 字元），按「儲存並記憶金鑰」即可記住。';
+        }
       } else {
         pill.className = 'api-status-pill unset';
         pill.textContent = '⚠ 尚未設定 Gemini API Key';
-      }
-    }
-
-    function toggleMaskKey() {
-      const inputEl = document.getElementById('apiKeyInput');
-      const btn = document.getElementById('maskToggleBtn');
-      if (inputEl.type === 'password') {
-        inputEl.type = 'text';
-        btn.textContent = '隱藏';
-      } else {
-        inputEl.type = 'password';
-        btn.textContent = '顯示';
+        if (fb) fb.textContent = '';
       }
     }
 
@@ -984,22 +1195,14 @@
       }
     }
 
-    function toggleKeyDrawer() {
-      const drawer = document.getElementById('apiDrawer');
-      const isHidden = window.getComputedStyle(drawer).display === 'none';
-      drawer.style.display = isHidden ? 'flex' : 'none';
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      try {
-        const savedKey = (localStorage.getItem('kstudio_gemini_key') || '').replace(/\s+/g, '').trim();
-        if (savedKey) {
-          document.getElementById('apiKeyInput').value = savedKey;
-          updateKeyUI(true);
-        } else {
-          updateKeyUI(false);
-        }
-      } catch (e) {
+    function initSavedKeyNow() {
+      const savedKey = loadKeyFromAnywhere();
+      const inputEl = document.getElementById('apiKeyInput');
+      if (savedKey && inputEl) {
+        inputEl.value = savedKey;
+        persistKeyEverywhere(savedKey);
+        updateKeyUI(true);
+      } else {
         updateKeyUI(false);
       }
 
@@ -1013,27 +1216,65 @@
         document.getElementById('currentSystemYearText').textContent = `${nowYear}（民國 ${nowYear - 1911}）`;
         document.getElementById('yearExpiredBanner').style.display = 'block';
       }
+    }
+
+    function restoreKeySafely() {
+      const el = document.getElementById('apiKeyInput');
+      if (el) {
+        el.disabled = false;
+        el.readOnly = false;
+      }
+      initSavedKeyNow();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      restoreKeySafely();
+      // Guard against browser autofill clearing the input 150ms–500ms after load
+      setTimeout(() => {
+        const el = document.getElementById('apiKeyInput');
+        const saved = loadKeyFromAnywhere();
+        if (el && saved && !el.value) {
+          el.value = saved;
+          updateKeyUI(true);
+        }
+      }, 250);
     });
+    window.addEventListener('pageshow', restoreKeySafely);
 
     function saveApiKey() {
-      const val = getCleanApiKey();
+      const inputEl = document.getElementById('apiKeyInput');
+      const val = (inputEl ? inputEl.value : '').replace(/\s+/g, '').trim();
       const fb = document.getElementById('keyFeedbackMsg');
-      if (!val) { if (fb) { fb.style.color = '#b91c1c'; fb.textContent = '請先在輸入框貼上或輸入您的 Gemini API Key。'; } return; }
-      try {
-        localStorage.setItem('kstudio_gemini_key', val);
-      } catch (e) {}
+      if (!val) {
+        if (fb) {
+          fb.style.color = '#b91c1c';
+          fb.textContent = '請先在輸入框貼上或輸入您的 Gemini API Key。';
+        }
+        return;
+      }
+      if (inputEl) inputEl.value = val;
+      const ok = persistKeyEverywhere(val);
       updateKeyUI(true);
-      if (fb) { fb.style.color = '#047857'; fb.textContent = '✓ 已成功儲存並記憶金鑰（長度 ' + val.length + ' 字元），現在可直接上傳謄本解析。'; }
+      if (fb) {
+        fb.style.color = '#047857';
+        fb.textContent = ok
+          ? '✓ 已成功儲存並記憶金鑰（長度 ' + val.length + ' 字元）！若您是直接點開電腦裡的 HTML 檔案，亦可按「下載永久記憶版HTML」永久寫入檔案。'
+          : '✓ 已暫存金鑰（長度 ' + val.length + ' 字元）；因目前瀏覽器限制本機檔案儲存，建議按「下載永久記憶版HTML」永久保留。';
+      }
     }
 
     function clearApiKey() {
-      try {
-        localStorage.removeItem('kstudio_gemini_key');
-      } catch (e) {}
+      try { localStorage.removeItem(STORAGE_KEY_NAME); } catch (e) {}
+      try { sessionStorage.removeItem(STORAGE_KEY_NAME); } catch (e) {}
+      try { document.cookie = `${STORAGE_KEY_NAME}=; max-age=0; path=/`; } catch (e) {}
+      try { window.name = ''; } catch (e) {}
       document.getElementById('apiKeyInput').value = '';
       updateKeyUI(false);
       const fb = document.getElementById('keyFeedbackMsg');
-      if (fb) { fb.style.color = '#b45309'; fb.textContent = '已清除輸入框與本機記憶的金鑰。'; }
+      if (fb) {
+        fb.style.color = '#b45309';
+        fb.textContent = '已清除輸入框與瀏覽器記憶的金鑰。';
+      }
     }
 
     const dropZone = document.getElementById('dropZone');
@@ -1049,6 +1290,8 @@
       for (const file of files) {
         selectedFiles.push(file);
       }
+      // Pre-sort selectedFiles by filename hint so chips also look tidy
+      selectedFiles.sort((a, b) => guessDocRankFromFilename(a.name) - guessDocRankFromFilename(b.name));
       renderFileList();
     }
 
@@ -1070,35 +1313,102 @@
 
     function resetAll() {
       selectedFiles = [];
+      renderedPages = [];
+      currentParsedRaw = null;
       document.getElementById('fileInput').value = '';
       renderFileList();
       document.getElementById('reportArea').style.display = 'none';
       document.getElementById('exportJpgBtn').style.display = 'none';
-      document.getElementById('taxBreakdownBox').style.display = 'none';
-      document.getElementById('oldTranscriptBanner').style.display = 'none';
+      document.getElementById('annotatedPagesContainer').innerHTML = '';
+      document.getElementById('bottomDynamicNotes').innerHTML = '';
+      document.getElementById('summaryBelowBox').style.display = 'none';
     }
 
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const base64String = reader.result.split(',')[1];
-          resolve({
-            inlineData: {
-              mimeType: file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'),
-              data: base64String
-            }
+    async function rasterizeAllFiles(files) {
+      const pages = [];
+      let orderCounter = 0;
+      for (const file of files) {
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+        if (isPdf && window.pdfjsLib) {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          for (let p = 1; p <= pdf.numPages; p++) {
+            orderCounter++;
+            const page = await pdf.getPage(p);
+            const scale = 2.0;
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+            // Extract exact vector text bounding boxes from PDF so highlights & leader lines lock onto exact coordinates!
+            const textContent = await page.getTextContent();
+            const textItems = [];
+            (textContent.items || []).forEach(it => {
+              if (!it.str || !it.str.trim()) return;
+              const tx = pdfjsLib.Util.transform(viewport.transform, it.transform);
+              const fontHeight = Math.hypot(tx[2], tx[3]) || (it.height * scale) || 18;
+              const itemWidth = (it.width || 0) * scale;
+              const x0 = tx[4];
+              const yBottom = tx[5];
+              const y0 = yBottom - fontHeight;
+              textItems.push({
+                str: it.str,
+                x0: x0,
+                y0: y0,
+                x1: x0 + itemWidth,
+                y1: yBottom + fontHeight * 0.15
+              });
+            });
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+            pages.push({
+              origIndex1: orderCounter,
+              fileName: file.name,
+              pageNum: p,
+              totalPages: pdf.numPages,
+              baseDataUrl: dataUrl,
+              base64: dataUrl.split(',')[1],
+              width: canvas.width,
+              height: canvas.height,
+              textItems
+            });
+          }
+        } else {
+          orderCounter++;
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
           });
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+          const img = await new Promise((resolve, reject) => {
+            const i = new Image();
+            i.onload = () => resolve(i);
+            i.onerror = reject;
+            i.src = dataUrl;
+          });
+          pages.push({
+            origIndex1: orderCounter,
+            fileName: file.name,
+            pageNum: 1,
+            totalPages: 1,
+            baseDataUrl: dataUrl,
+            base64: dataUrl.split(',')[1],
+            width: img.naturalWidth || img.width,
+            height: img.naturalHeight || img.height,
+            textItems: []
+          });
+        }
+      }
+      return pages;
     }
 
     async function analyzeDocuments() {
       const apiKey = getCleanApiKey();
       if (!apiKey) {
-        document.getElementById('apiDrawer').style.display = 'flex';
         document.getElementById('apiKeyInput').focus();
         return alert('請先貼上或輸入您的 Gemini API Key！');
       }
@@ -1107,71 +1417,124 @@
 
       const btn = document.getElementById('analyzeBtn');
       const loader = document.getElementById('loadingIndicator');
+      const loadingText = document.getElementById('loadingText');
       btn.disabled = true;
       loader.style.display = 'flex';
       const fb = document.getElementById('keyFeedbackMsg');
-      if (fb) { fb.style.color = '#0b4a9f'; fb.textContent = '正在連線 Gemini 引擎解析檔案中...'; }
+      if (fb) { fb.style.color = '#0b4a9f'; fb.textContent = '正在自動分類排序並精準定位螢光標註...'; }
 
       try {
-        const fileParts = await Promise.all(selectedFiles.map(fileToBase64));
+        loadingText.textContent = '步驟 1/2：正在讀取原圖與 PDF 頁面...';
+        renderedPages = await rasterizeAllFiles(selectedFiles);
 
-        const systemPrompt = `你是一位專精台灣不動產投資、地政謄本判讀與建物測量成果圖分析的資深代書。
-請仔細讀取使用者上傳的所有文件（可能包含土地電傳、建物電傳、正規地政謄本、手機截圖或建物測量成果圖／地籍圖），精確萃取所有原始文字與數值。
+        loadingText.textContent = '步驟 2/2：正在依序整理（建物→土地→測量圖→地籍圖）並定位螢光標記...';
+        const imageParts = renderedPages.map((pg) => ([
+          { text: `【第 ${pg.origIndex1} 張圖片（檔名：${pg.fileName}，第 ${pg.pageNum} 頁）】` },
+          { inlineData: { mimeType: 'image/jpeg', data: pg.base64 } }
+        ])).flat();
 
-【特別重要要求】：
-1. 排列順序請嚴格比照電傳／謄本由上而下的自然順序：
-   - 第一區塊：一、建物標示部
-   - 第二區塊：二、建物所有權部
-   - 第三區塊：三、土地標示與所有權部
-   - 第四區塊：四、他項權利部（貸款與私設明細）
-   - 第五區塊：五、建物測量成果圖／格局裝修與地籍圖判讀（若有測量成果圖或地籍圖）
-   請勿把「備註說明」穿插在各欄位中間，所有綜合備註都會統一彙整到報告最底部。
-2. 調閱／查詢時間：請務必完整抓出文件上記載的「查詢時間」，如果有寫出「幾時幾分」（例如：民國114年03月17日 16:21 或 2026-04-24 02:19:21），請一字不漏地完整列出年月日時分！
-3. 原始純數值萃取（numeric 物件）與金融機構自動辨識（極重要）：
-   - 所有坪數、屋齡、貸款回推總價、土增稅乘法都將交由網頁端 JavaScript 電腦計算機執行，請務必把謄本上的原始純數字正確填入 numeric 欄位中。
-   - 【金融機構自動分辨規則】：請檢視「四、他項權利部」的權利人名稱，**只有權利人為「銀行」、「農會」（含農會信用部）或「信用合作社」時**，才將該筆最高限額抵押權金額填入 bank_first_mortgage_ntd 並將機構名稱填入 bank_institution_name！
-   - 若權利人是「自然人（個人姓名）」或「融資公司／資產管理公司／民間私人借貸」，**一律排除不計入 bank_first_mortgage_ntd**（若全為私人借貸則 bank_first_mortgage_ntd 填 0），並在其欄位以 red_warning 標註「⚠ 民間／私人借貸設定（已自動排除，不列入取得總價回推計算）」。
-4. 建物測量成果圖／平面圖判讀：若上傳檔案中包含建物測量成果圖或平面圖，請除了列出「面寬幾公尺、深度幾公尺」之外，務必在 blue_annotation 中寫明**「如何從圖面邊線標註判別出來的依據」**。
-5. 地籍圖判讀：若有同時上傳地籍圖，請在第五區塊（或第六區塊）判讀臨路與通行權、基地形狀與角地優勢、建物坐落與跨地號核對。
+        const systemPrompt = `你是一位專精台灣不動產投資、地政謄本判讀、建物測量成果圖與地籍圖分析的資深代書。
+使用者上傳了 ${renderedPages.length} 張原始文件圖片（第 1 張到第 ${renderedPages.length} 張）。請嚴格遵守以下規則：
 
-請嚴格以純 JSON 格式回傳（不要包含 \`\`\`json 標記以外的多餘文字），結構如下：
+【最重要紀年規則：謄本全部都是「民國年」，絕對不是西元年！】
+- 台灣地政謄本上出現的所有年份一律為**中華民國紀年（民國年 ＋ 1911 ＝ 西元年）**：
+  * 舉例：民國 074 年 ＝ 西元 1985 年（今年西元 2026 年 ＝ 民國 115 年，屋齡 ＝ 115 − 74 ＝ 41 年，絕不是 51.7 年！）。
+  * 舉例：民國 070 年 ＝ 西元 1981 年（今年民國 115 年，屋齡 ＝ 115 − 70 ＝ 45 年，絕不是 54 年！）。
+  * 舉例：民國 071 年 ＝ 西元 1982 年。
+- 請務必正確萃取出 \`building_complete_roc_year\`（例如民國074年07月23日 → \`74\`、\`7\`；民國070年12月23日 → \`70\`、\`12\`），系統會以最新民國年自動精算準確屋齡！
+
+【規則一：文件類別分類（page_classifications）】
+為每張圖片指定 \`doc_type\`（系統會自動依 ①建物謄本 → ②土地謄本 → ③建物測量成果平面圖 → ④地籍圖 排列）：
+\`"building_transcript"\`、\`"land_transcript"\`、\`"survey_map"\`、\`"cadastral_map"\`、\`"other"\`。
+
+【規則二：所有權部「登記原因」判別（acquisition_reason）】
+- 請從**「建物所有權部」或「土地所有權部」**的「登記原因」欄位讀取取得方式（例如：\`買賣\`、\`繼承\`、\`分割繼承\`、\`贈與\`、\`夫妻贈與\`），**不要抓標示部的「地籍圖重測」或「基地號變更」**！
+- 若為 \`繼承\`、\`分割繼承\` 或 \`贈與\`，系統會自動將他項權利部貸款排除不推估買入總價。
+
+【規則三：跨版本全面掃描 — 絕不漏掉任何「坪」與任何一列（overlays & existing_highlights）】
+不同民間平台（華安、彼房、樂居、104、正規謄本）版面不同，有的在最上方有「總坪數／主建物／附屬建物／共有部分」摘要列，有的在右側括號寫 `(21.477坪)`，有的完全沒寫坪數。請從頁面最頂端掃描到最底端：
+1. **所有「坪」字數值一律要 Highlight（existing_highlights）**：
+   - 無論出現在頁面最上方摘要欄（例如 `總坪數 31.03 坪`、`主建物 22.687 坪`、`附屬建物 3.006 坪`、`共有部分 5.341 坪`），還是出現在欄位右側括號（例如 `(21.477坪)`、`(17.847坪)`、`(3.63坪)`），**只要原圖上已經有「幾坪」，每一處都要加入 `existing_highlights`**（只框住數字＋`坪`或括號內的幾坪，**絕對不要框到後面的 `(xx.xx 平方公尺)`**）！
+   - 原圖上已有的 `屋齡`（例如 `(屋齡 47.5年)`）與擔保債權後的 `預估貸款／成交總價` 也一併加入 `existing_highlights`。
+2. **原圖上「沒有」標出坪數／屋齡／單價／貸款總價的列 → 逐列加入 `overlays`（不跳行、不漏列）**：
+   - **即使上下兩列面積數字相同（例如第一列 `總面積：75.000 平方公尺` 與第二列 `層次面積：75.00 平方公尺`），兩列都必須各自產生一筆 `overlays`！** 且第一列的 `target_text` 請寫 `"75.000"`（或 `"總面積"` 該列完整數字），第二列的 `target_text` 請寫 `"75.00"`（並精準對應各自的 `anchor_y_percent`），確保兩列各自對齊自己的那一列，絕不跳行！
+   - 完整必檢清單：
+     * 建物【總面積】→ `（約 xx.xx 坪）`
+     * 建物【層次面積】→ `（約 xx.xx 坪）`
+     * 建物【附屬建物面積】→ `（約 xx.xx 坪）`
+     * 建物【共有部分面積】→ `（總計約 xx.xx 坪）`
+     * 建物【建築完成日期】→ `（屋齡約 xx.x 年）`（`"kind": "building_age"`）
+     * 建物【權利範圍】→ `（持分約 xx.xx 坪）`
+     * 他項權利部【擔保債權總金額】（僅銀行／農會／信用合作社且近20年買賣）→ `（預估貸款 xx 萬，貸七八成推估總價 xx 萬～xx 萬）`
+     * 土地【面積】→ `（土地總面積約 xx.xx 坪）`
+     * 土地【公告土地現值】→ `（約 xx.xx 萬/坪）`
+     * 土地【公告地價】→ `（約 xx.xx 萬/坪）`
+     * 土地【權利範圍】→ `（持分土地約 xx.xx 坪）`
+     * 土地【當期申報地價】→ `（約 xx.xx 萬/坪）`
+     * 土地【前次移轉現值或原規定地價】→ `（約 xx.xx 萬/坪）`
+   - 所有 `overlays` 一律使用全形括號 `（...）`、深藍粗體＋黃色螢光（`"is_warning": false`）。
+
+請嚴格以純 JSON 格式回傳（不要包含 \`\`\`json 標記以外的多餘文字）：
 {
-  "address_title": "完整門牌與建號/地號標題",
-  "exact_query_datetime": "完整查詢時間（務必精確到年月日時分，例如：查詢時間：民國114年03月17日 16:21）",
-  "meta_info": "完整查詢時間（含時分）與資料來源摘要",
+  "page_classifications": [
+    { "page_index": 1, "doc_type": "building_transcript" }
+  ],
+  "risk_summary": {
+    "risk_level": "low",
+    "risk_title": "低風險（無私設與預告登記）",
+    "risk_sub": "簡述他項權利部抵押權、私設、預告登記或限制登記狀況"
+  },
   "numeric": {
-    "main_area_m2": 59.00,
-    "sub_area_m2": 12.00,
-    "common_area_m2": 0,
-    "total_area_m2": 71.00,
+    "building_complete_roc_year": 74,
+    "building_complete_roc_month": 7,
+    "main_area_m2": 75.00,
+    "sub_area_m2": 9.94,
+    "common_area_m2": 17.66,
+    "total_area_m2": 102.60,
+    "acquisition_reason": "買賣",
+    "acquisition_roc_year": 114,
+    "has_private_mortgage": false,
     "bank_first_mortgage_ntd": 0,
-    "bank_institution_name": "例如：臺灣新光商業銀行股份有限公司 或 三重區農會 或 淡水第一信用合作社（無則留空字串）",
-    "land_total_m2": 90.00,
+    "bank_institution_name": "",
+    "city": "新北市",
+    "land_total_m2": 187.13,
     "land_share_numerator": 1,
     "land_share_denominator": 5,
-    "land_current_value_per_m2": 164000,
-    "land_current_roc_year": 114,
-    "land_prev_value_per_m2": 51000,
-    "land_prev_roc_year": 84,
-    "land_prev_roc_month": 9,
-    "query_roc_year": 114,
-    "query_roc_month": 3
+    "land_current_value_per_m2": 105000,
+    "land_current_roc_year": 115,
+    "land_prev_value_per_m2": 45000,
+    "land_prev_roc_year": 100,
+    "land_prev_roc_month": 10,
+    "query_roc_year": 115,
+    "query_roc_month": 12
   },
-  "kpi": {
-    "risk_level": "high 或 med 或 low",
-    "risk_title": "例如：高風險（私設+預告登記） 或 低風險（無他項權利設定、無私設與預告登記）",
-    "risk_sub": "簡述私設金額、流抵約定或預告登記狀況"
-  },
-  "sections": [
+  "existing_highlights": [],
+  "overlays": [
     {
-      "title": "區塊標題（例如：一、建物標示部、二、建物所有權部、三、土地標示與所有權部、四、他項權利部（貸款與私設明細）、五、建物測量成果圖／格局裝修與地籍圖判讀）",
-      "items": [
-        {
-          "label": "欄位名稱",
-          "value": "原始謄本數值",
-          "blue_annotation": "深藍色粗體加註換算結果或圖面尺寸判別依據（無則留空字串）",
-          "red_warning": "紅色警示文字（僅針對私設、流抵、預告登記、頂樓防水或違建風險填寫，無則留空字串）"
-        }
+      "page_index": 1,
+      "kind": "building_age",
+      "target_text": "民國074年07月23日",
+      "anchor_x_percent": 390,
+      "anchor_y_percent": 310,
+      "x_percent": 410,
+      "y_percent": 310,
+      "text": "（屋齡約 41.4 年）",
+      "is_warning": false
+    }
+  ],
+  "structured_notes": [
+    {
+      "heading": "📐 建物與土地坪數換算",
+      "inline_flow": true,
+      "bullets": [
+        "總面積：75.00 ㎡ ＝ 22.688 坪"
+      ]
+    },
+    {
+      "heading": "💰 公告現值與地價單價換算",
+      "inline_flow": true,
+      "bullets": [
+        "當期公告土地現值：164,000 元/㎡ ＝ 約 54.215 萬/坪"
       ]
     }
   ]
@@ -1181,34 +1544,54 @@
         let data = null;
         let lastErr = '';
 
-        for (const modelName of modelsToTry) {
-          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                role: 'user',
-                parts: [
-                  { text: systemPrompt },
-                  ...fileParts
-                ]
-              }],
-              generationConfig: {
-                temperature: 0.1
-              }
-            })
-          });
+        for (let attempt = 1; attempt <= 2 && !data; attempt++) {
+          for (const modelName of modelsToTry) {
+            if (fb) {
+              fb.style.color = '#0b4a9f';
+              fb.textContent = `正在連線 ${modelName}（第 ${attempt} 輪嘗試）...`;
+            }
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  role: 'user',
+                  parts: [
+                    { text: systemPrompt },
+                    ...imageParts
+                  ]
+                }],
+                generationConfig: {
+                  temperature: 0.1
+                }
+              })
+            });
 
-          const resJson = await response.json();
-          if (!resJson.error) {
-            data = resJson;
-            break;
-          }
-          lastErr = resJson.error.message || 'API 呼叫失敗';
-          if (response.status === 429 || response.status === 404 || lastErr.includes('quota') || lastErr.includes('not found')) {
-            continue;
-          } else {
-            throw new Error(lastErr);
+            const resJson = await response.json();
+            if (!resJson.error) {
+              data = resJson;
+              break;
+            }
+            lastErr = resJson.error.message || 'API 呼叫失敗';
+            const lowerErr = String(lastErr).toLowerCase();
+            const isTransientOrModelIssue = (
+              response.status === 503 ||
+              response.status === 429 ||
+              response.status === 404 ||
+              response.status === 500 ||
+              lowerErr.includes('high demand') ||
+              lowerErr.includes('overloaded') ||
+              lowerErr.includes('unavailable') ||
+              lowerErr.includes('quota') ||
+              lowerErr.includes('not found') ||
+              lowerErr.includes('try again')
+            );
+            if (isTransientOrModelIssue) {
+              await new Promise(r => setTimeout(r, 700));
+              continue;
+            } else {
+              throw new Error(lastErr);
+            }
           }
         }
 
@@ -1220,9 +1603,20 @@
         rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
         const result = JSON.parse(rawText);
 
-        renderReport(result);
+        const calc = runDeterministicCalculator(result);
+        await drawAnnotatedPages(result, calc);
+        renderBottomNotes(result, calc);
+
+        if (fb) {
+          fb.style.color = '#047857';
+          fb.textContent = '✓ 已自動依「建物→土地→測量圖→地籍圖」排序，並完成黃色螢光與深藍標註！';
+        }
       } catch (err) {
         console.error(err);
+        if (fb) {
+          fb.style.color = '#b91c1c';
+          fb.textContent = '解析發生錯誤：' + err.message;
+        }
         alert('解析發生錯誤：' + err.message + '（請確認 API Key 是否正確，或檢查網路連線後重試）');
       } finally {
         btn.disabled = false;
@@ -1230,101 +1624,656 @@
       }
     }
 
-    function renderReport(data) {
+    // Snap an approximate [ymin, xmin, ymax, xmax] highlight box tightly to the actual dark text ink inside/near that box so it NEVER drifts off-target!
+    function snapHighlightToInk(imgData, imgW, imgH, x0, y0, x1, y1) {
+      const padSearchY = Math.round(imgH * 0.006);
+      const sx0 = Math.max(0, Math.floor(x0));
+      const sx1 = Math.min(imgW - 1, Math.ceil(x1));
+      const sy0 = Math.max(0, Math.floor(y0 - padSearchY));
+      const sy1 = Math.min(imgH - 1, Math.ceil(y1 + padSearchY));
+      if (sx1 <= sx0 || sy1 <= sy0) return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+
+      const data = imgData.data;
+      let minInkX = sx1, maxInkX = sx0, minInkY = sy1, maxInkY = sy0;
+      let foundInk = false;
+
+      for (let py = sy0; py <= sy1; py++) {
+        for (let px = sx0; px <= sx1; px++) {
+          const idx = (py * imgW + px) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 210) {
+            foundInk = true;
+            if (px < minInkX) minInkX = px;
+            if (px > maxInkX) maxInkX = px;
+            if (py < minInkY) minInkY = py;
+            if (py > maxInkY) maxInkY = py;
+          }
+        }
+      }
+
+      if (!foundInk || (maxInkX - minInkX) < 8 || (maxInkY - minInkY) < 6) {
+        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      }
+
+      return {
+        x: Math.max(0, minInkX - 5),
+        y: Math.max(0, minInkY - 4),
+        w: Math.min(imgW - minInkX + 5, (maxInkX - minInkX) + 10),
+        h: Math.min(imgH - minInkY + 4, (maxInkY - minInkY) + 8)
+      };
+    }
+
+    // Helper: Check if a candidate rectangle on the original image contains dark ink (text/lines)
+    function regionHasInk(imgData, imgW, imgH, rx, ry, rw, rh) {
+      const x0 = Math.max(0, Math.floor(rx));
+      const y0 = Math.max(0, Math.floor(ry));
+      const x1 = Math.min(imgW - 1, Math.ceil(rx + rw));
+      const y1 = Math.min(imgH - 1, Math.ceil(ry + rh));
+      if (x1 <= x0 || y1 <= y0) return true;
+
+      const data = imgData.data;
+      let darkPixels = 0;
+      let sampled = 0;
+      const step = 2;
+      for (let py = y0; py <= y1; py += step) {
+        for (let px = x0; px <= x1; px += step) {
+          const idx = (py * imgW + px) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 228) darkPixels++;
+          sampled++;
+        }
+      }
+      if (sampled === 0) return false;
+      return (darkPixels / sampled) > 0.015;
+    }
+
+    // Sort pages strictly in user's required order:
+    // 1. 建物謄本 -> 2. 土地謄本 -> 3. 測量成果平面圖 -> 4. 地籍圖
+    function getSortedPagesWithTypes(result) {
+      const classList = Array.isArray(result.page_classifications) ? result.page_classifications : [];
+      const typeByOrigIndex = {};
+      classList.forEach(c => {
+        if (c && c.page_index && c.doc_type) {
+          typeByOrigIndex[Number(c.page_index)] = c.doc_type;
+        }
+      });
+
+      const enriched = renderedPages.map(pg => {
+        let docType = typeByOrigIndex[pg.origIndex1];
+        if (!docType || !DOC_TYPE_META[docType]) {
+          const r = guessDocRankFromFilename(pg.fileName);
+          docType = r === 1 ? 'building_transcript' : r === 2 ? 'land_transcript' : r === 3 ? 'survey_map' : r === 4 ? 'cadastral_map' : 'other';
+        }
+        const meta = DOC_TYPE_META[docType] || DOC_TYPE_META.other;
+        return {
+          ...pg,
+          docType,
+          sortRank: meta.rank,
+          docLabel: meta.label
+        };
+      });
+
+      enriched.sort((a, b) => {
+        if (a.sortRank !== b.sortRank) return a.sortRank - b.sortRank;
+        if (a.fileName !== b.fileName) return a.origIndex1 - b.origIndex1;
+        return a.pageNum - b.pageNum;
+      });
+
+      return enriched;
+    }
+
+    // Find exact anchor point (right edge of target text on that row) using PDF vector textItems if available, or image ink scanning!
+    function resolveExactAnchor(pg, origImgData, targetText, approxAnchorX, approxAnchorY) {
+      const origW = pg.width;
+      const origH = pg.height;
+      const cleanTarget = String(targetText || '').replace(/\s+/g, '');
+
+      // 1. If PDF vector textItems exist, search for matching substring closest to approxAnchorY
+      if (cleanTarget.length >= 2 && Array.isArray(pg.textItems) && pg.textItems.length > 0) {
+        let bestMatch = null;
+        let bestDist = Infinity;
+        for (const it of pg.textItems) {
+          const cleanItem = it.str.replace(/\s+/g, '');
+          if (cleanItem.includes(cleanTarget) || (cleanTarget.length >= 4 && cleanItem.includes(cleanTarget.slice(0, 4)))) {
+            const midY = (it.y0 + it.y1) / 2;
+            const dist = Math.abs(midY - approxAnchorY);
+            if (dist < origH * 0.026 && dist < bestDist) {
+              bestDist = dist;
+              bestMatch = it;
+            }
+          }
+        }
+        if (bestMatch) {
+          return {
+            x: Math.min(origW - 6, bestMatch.x1 + 4),
+            y: (bestMatch.y0 + bestMatch.y1) / 2
+          };
+        }
+      }
+
+      // 2. For JPEG/PNG images (or fallback): scan dark text ink around (approxAnchorX, approxAnchorY) to snap to the real text row & right edge!
+      const data = origImgData.data;
+      const bandHalfH = Math.max(10, Math.round(origH * 0.012));
+      const yMin = Math.max(0, Math.floor(approxAnchorY - bandHalfH));
+      const yMax = Math.min(origH - 1, Math.ceil(approxAnchorY + bandHalfH));
+      const xSearchMin = Math.max(0, Math.floor(approxAnchorX - origW * 0.14));
+      const xSearchMax = Math.min(origW - 1, Math.ceil(approxAnchorX + origW * 0.12));
+
+      let sumY = 0, countY = 0, rightmostInkX = -1;
+      for (let py = yMin; py <= yMax; py++) {
+        for (let px = xSearchMin; px <= xSearchMax; px++) {
+          const idx = (py * origW + px) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 200) {
+            sumY += py;
+            countY++;
+            if (px > rightmostInkX) rightmostInkX = px;
+          }
+        }
+      }
+
+      if (countY > 5 && rightmostInkX > 0) {
+        return {
+          x: Math.min(origW - 6, rightmostInkX + 6),
+          y: sumY / countY
+        };
+      }
+
+      return { x: approxAnchorX, y: approxAnchorY };
+    }
+
+    // Find exact bounding box for existing_highlights using PDF vector textItems first, then ink-snapping!
+    // Also strictly trims out any `(xx.xx 平方公尺)` so ONLY `xx.xx 坪` / `屋齡` / `萬/坪` / `萬～萬` gets highlighted!
+    function resolveExistingHighlightBox(pg, origImgData, hl) {
+      const origW = pg.width;
+      const origH = pg.height;
+      let x0, y0, x1, y1;
+
+      if (Array.isArray(hl.box_2d) && hl.box_2d.length === 4) {
+        y0 = (Math.max(0, Math.min(1000, Number(hl.box_2d[0]))) / 1000) * origH;
+        x0 = (Math.max(0, Math.min(1000, Number(hl.box_2d[1]))) / 1000) * origW;
+        y1 = (Math.max(0, Math.min(1000, Number(hl.box_2d[2]))) / 1000) * origH;
+        x1 = (Math.max(0, Math.min(1000, Number(hl.box_2d[3]))) / 1000) * origW;
+      } else {
+        const hx = (Math.max(0, Math.min(980, Number(hl.x_percent) || 0)) / 1000) * origW;
+        const hy = (Math.max(0, Math.min(980, Number(hl.y_percent) || 0)) / 1000) * origH;
+        const hw = (Math.max(20, Math.min(600, Number(hl.width_percent) || 80)) / 1000) * origW;
+        const hh = (Math.max(12, Math.min(120, Number(hl.height_percent) || 20)) / 1000) * origH;
+        x0 = hx; y0 = hy - hh / 2; x1 = hx + hw; y1 = hy + hh / 2;
+      }
+
+      const targetY = (y0 + y1) / 2;
+      let rawTarget = String(hl.target_text || '').trim();
+      // Strip any trailing `(xx.xx 平方公尺)` if AI accidentally included it
+      rawTarget = rawTarget.replace(/\([0-9.,\s]*平方公尺\)/g, '').trim();
+      const cleanTarget = rawTarget.replace(/\s+/g, '');
+
+      // Skip if target is purely 平方公尺 with no 坪/屋齡/萬
+      if (cleanTarget.includes('平方公尺') && !cleanTarget.includes('坪') && !cleanTarget.includes('屋齡') && !cleanTarget.includes('萬')) {
+        return null;
+      }
+
+      if (cleanTarget.length >= 2 && Array.isArray(pg.textItems) && pg.textItems.length > 0) {
+        let bestMatch = null;
+        let bestDist = Infinity;
+        for (const it of pg.textItems) {
+          const cleanItem = it.str.replace(/\s+/g, '');
+          if (cleanItem.includes(cleanTarget) || (cleanTarget.length >= 4 && cleanItem.includes(cleanTarget.slice(0, 4)))) {
+            const midY = (it.y0 + it.y1) / 2;
+            const dist = Math.abs(midY - targetY);
+            if (dist < origH * 0.026 && dist < bestDist) {
+              bestDist = dist;
+              bestMatch = it;
+            }
+          }
+        }
+        if (bestMatch) {
+          let matchX1 = bestMatch.x1;
+          // If PDF text item contains `坪 (75.00 平方公尺)`, trim width proportionally right after `坪`!
+          const pingIdx = bestMatch.str.indexOf('坪');
+          const sqmIdx = bestMatch.str.indexOf('平方公尺');
+          if (pingIdx !== -1 && sqmIdx !== -1 && pingIdx < sqmIdx) {
+            const ratio = (pingIdx + 1) / bestMatch.str.length;
+            matchX1 = bestMatch.x0 + (bestMatch.x1 - bestMatch.x0) * ratio;
+          }
+          return {
+            x: Math.max(0, bestMatch.x0 - 3),
+            y: Math.max(0, bestMatch.y0 - 2),
+            w: Math.max(16, (matchX1 - bestMatch.x0) + 6),
+            h: (bestMatch.y1 - bestMatch.y0) + 4
+          };
+        }
+      }
+
+      const snapped = snapHighlightToInk(origImgData, origW, origH, x0, y0, x1, y1);
+      // If `target_text` has `坪` followed by `(平方公尺)` on an image, cap width to ~45% so `(平方公尺)` stays unhighlighted
+      if (String(hl.target_text || '').includes('坪') && String(hl.target_text || '').includes('平方公尺')) {
+        snapped.w = Math.round(snapped.w * 0.45);
+      }
+      return snapped;
+    }
+
+    // Strict ink-free check: ensures zero overlap with original characters
+    function isStrictlyBlankSpot(imgData, imgW, imgH, rx, ry, rw, rh) {
+      const x0 = Math.max(0, Math.floor(rx));
+      const y0 = Math.max(0, Math.floor(ry));
+      const x1 = Math.min(imgW - 1, Math.ceil(rx + rw));
+      const y1 = Math.min(imgH - 1, Math.ceil(ry + rh));
+      if (x1 <= x0 || y1 <= y0) return false;
+
+      const data = imgData.data;
+      let darkPixels = 0;
+      let sampled = 0;
+      for (let py = y0; py <= y1; py += 2) {
+        for (let px = x0; px <= x1; px += 2) {
+          const idx = (py * imgW + px) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 238) darkPixels++;
+          sampled++;
+        }
+      }
+      if (sampled === 0) return false;
+      return (darkPixels / sampled) <= 0.002; // Virtually 0 dark pixels
+    }
+
+    // Find the best natural blank space on the original page near (prefX, anchorY) without shrinking the page!
+    function findNaturalWhitespaceOnPage(origImgData, origW, origH, anchorX, anchorY, prefX, boxW, boxH, placedBoxes) {
+      const yOffsets = [0, 14, -14, 28, -28, 44, -44, 62, -62];
+      const xCandidates = [
+        prefX,
+        anchorX + 18,
+        Math.round(origW * 0.54),
+        Math.round(origW * 0.60),
+        Math.round(origW * 0.66),
+        Math.round(origW * 0.48),
+        origW - boxW - 18
+      ];
+
+      for (const dy of yOffsets) {
+        const cy = anchorY + dy - boxH / 2;
+        if (cy < 10 || cy + boxH > origH - 10) continue;
+        for (const cxRaw of xCandidates) {
+          const cx = Math.max(12, Math.min(origW - boxW - 12, cxRaw));
+          if (cx + boxW > origW - 10) continue;
+
+          // Check against already placed callouts
+          let overlapsPlaced = false;
+          for (const prev of placedBoxes) {
+            if (!(cx + boxW + 6 < prev.x || cx > prev.x + prev.w + 6) &&
+                !(cy + boxH + 6 < prev.y || cy > prev.y + prev.h + 6)) {
+              overlapsPlaced = true;
+              break;
+            }
+          }
+          if (overlapsPlaced) continue;
+
+          if (isStrictlyBlankSpot(origImgData, origW, origH, cx - 4, cy - 4, boxW + 8, boxH + 8)) {
+            return { x: cx, y: cy };
+          }
+        }
+      }
+
+      // Fallback: place in the cleanest lower-right whitespace area of the page
+      for (let scanY = Math.round(origH * 0.72); scanY < origH - boxH - 14; scanY += 16) {
+        for (const cxRaw of [Math.round(origW * 0.52), Math.round(origW * 0.12), origW - boxW - 18]) {
+          const cx = Math.max(12, Math.min(origW - boxW - 12, cxRaw));
+          let overlapsPlaced = false;
+          for (const prev of placedBoxes) {
+            if (!(cx + boxW + 6 < prev.x || cx > prev.x + prev.w + 6) &&
+                !(scanY + boxH + 6 < prev.y || scanY > prev.y + prev.h + 6)) {
+              overlapsPlaced = true;
+              break;
+            }
+          }
+          if (!overlapsPlaced && isStrictlyBlankSpot(origImgData, origW, origH, cx - 4, scanY - 4, boxW + 8, boxH + 8)) {
+            return { x: cx, y: scanY };
+          }
+        }
+      }
+
+      // Final safe fallback inside right edge without shrinking canvas
+      return {
+        x: Math.max(12, origW - boxW - 14),
+        y: Math.max(10, Math.min(origH - boxH - 10, anchorY - boxH / 2))
+      };
+    }
+
+    async function drawAnnotatedPages(result, calc) {
+      const container = document.getElementById('annotatedPagesContainer');
+      container.innerHTML = '';
       document.getElementById('reportArea').style.display = 'block';
       document.getElementById('exportJpgBtn').style.display = 'inline-flex';
 
-      document.getElementById('reportTitle').textContent = data.address_title || '謄本深藍色粗體標註明細';
-      document.getElementById('reportMeta').textContent = data.exact_query_datetime || data.meta_info || '';
+      const sortedPages = getSortedPagesWithTypes(result);
+      const overlays = Array.isArray(result.overlays) ? result.overlays : [];
+      const existingHighlights = Array.isArray(result.existing_highlights) ? result.existing_highlights : [];
 
-      const calc = runDeterministicCalculator(data);
+      for (let i = 0; i < sortedPages.length; i++) {
+        const pg = sortedPages[i];
+        const origPageIdx = pg.origIndex1;
 
-      document.getElementById('kpiArea').textContent = calc.totalPingText;
-      document.getElementById('kpiAreaSub').textContent = calc.totalPingSub;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'page-wrapper';
 
-      document.getElementById('kpiPrice').textContent = calc.estPriceText;
-      document.getElementById('kpiPriceSub').textContent = calc.estPriceSub;
-      document.getElementById('topCalcRuleText').textContent = calc.topRuleDynamicText;
+        const badge = document.createElement('div');
+        badge.className = 'page-badge';
+        badge.innerHTML = `
+          <div><span class="doc-order-tag">${pg.docLabel}</span><span>${pg.fileName}（第 ${pg.pageNum}/${pg.totalPages} 頁）</span></div>
+          <span style="color:#07377a; font-size:0.84rem;">原比例無縮放＋空白處深藍螢光標註</span>
+        `;
+        wrapper.appendChild(badge);
 
-      document.getElementById('kpiTax').textContent = calc.lvitText;
-      document.getElementById('kpiTaxSub').textContent = calc.lvitSub;
-
-      const kpi = data.kpi || {};
-      const riskCard = document.getElementById('kpiRiskCard');
-      riskCard.className = 'kpi-card';
-      if (kpi.risk_level === 'high') riskCard.classList.add('risk-high');
-      else if (kpi.risk_level === 'med') riskCard.classList.add('risk-med');
-      else riskCard.classList.add('risk-low');
-
-      document.getElementById('kpiRisk').textContent = kpi.risk_title || '--';
-      document.getElementById('kpiRiskSub').textContent = kpi.risk_sub || '';
-
-      const oldBanner = document.getElementById('oldTranscriptBanner');
-      if (calc.isOldTranscript && calc.foolproofLandNote) {
-        oldBanner.style.display = 'block';
-        oldBanner.textContent = calc.foolproofLandNote;
-      } else {
-        oldBanner.style.display = 'none';
-      }
-
-      const taxBox = document.getElementById('taxBreakdownBox');
-      if (calc.breakdownHtml) {
-        taxBox.style.display = 'block';
-        taxBox.innerHTML = calc.breakdownHtml;
-      } else {
-        taxBox.style.display = 'none';
-      }
-
-      const container = document.getElementById('transcriptContent');
-      container.innerHTML = '';
-
-      (data.sections || []).forEach(sec => {
-        const card = document.createElement('div');
-        card.className = 'sec-card';
-
-        const title = document.createElement('div');
-        title.className = 'sec-title';
-        title.textContent = sec.title;
-        card.appendChild(title);
-
-        const list = document.createElement('div');
-        list.className = 'field-list';
-
-        (sec.items || []).forEach(item => {
-          const row = document.createElement('div');
-          row.className = 'field-row';
-
-          let blueText = item.blue_annotation || '';
-          const isSec4 = sec.title && (sec.title.includes('他項權利') || sec.title.includes('四、'));
-          const isAmountField = item.label && (item.label.includes('擔保債權') || item.label.includes('設定金額') || item.label.includes('貸款金額'));
-          if (isSec4 && isAmountField && calc.loanBlueBoxText && !item.red_warning) {
-            blueText = calc.loanBlueBoxText;
-          }
-
-          let html = `<div class="field-top"><span class="field-label">${item.label}：</span><span class="field-val">${item.value || ''}</span></div>`;
-          if (blueText) {
-            html += `<span class="blue-note"><span class="blue-tag">深藍標註</span>${blueText}</span>`;
-          }
-          if (calc.isOldTranscript && item.label && (item.label.includes('公告土地現值') || item.label.includes('公告現值'))) {
-            html += `<span id="landFoolproofBadge" class="red-alert" style="background:#fffbeb; border-color:#fcd34d; color:#92400e;">${calc.foolproofLandNote}</span>`;
-          }
-          if (item.red_warning) {
-            html += `<span class="red-alert">⚠ ${item.red_warning}</span>`;
-          }
-          row.innerHTML = html;
-          list.appendChild(row);
+        const img = await new Promise((resolve) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.src = pg.baseDataUrl;
         });
 
-        card.appendChild(list);
-        container.appendChild(card);
-      });
+        const origW = pg.width;
+        const origH = pg.height;
+        const pageOverlays = overlays.filter(o => Number(o.page_index) === origPageIdx);
+
+        // Keep canvas at 100% original width & height — NEVER shrink the page!
+        const canvas = document.createElement('canvas');
+        canvas.width = origW;
+        canvas.height = origH;
+        canvas.className = 'annotated-canvas';
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, origW, origH);
+        ctx.drawImage(img, 0, 0, origW, origH);
+
+        const origImgData = ctx.getImageData(0, 0, origW, origH);
+
+        // 1. Apply Yellow Highlighter (`multiply` blend mode) over ALL target 坪數 / 屋齡 / 預估總價 / 幾萬一坪
+        // Combine AI-detected highlights + deterministic PDF vector token scan for `坪` & `屋齡` so NO version ever misses a `坪`!
+        const pageHighlights = existingHighlights.filter(h => Number(h.page_index) === origPageIdx);
+        const resolvedBoxes = [];
+
+        pageHighlights.forEach(hl => {
+          const box = resolveExistingHighlightBox(pg, origImgData, hl);
+          if (box) resolvedBoxes.push(box);
+        });
+
+        if (Array.isArray(pg.textItems) && pg.textItems.length > 0) {
+          pg.textItems.forEach(it => {
+            const s = it.str || '';
+            // Match any number + 坪 (e.g. `31.03 坪`, `22.687 坪`, `(21.477坪)`) or `(屋齡 ... 年)`
+            const pingMatch = s.match(/\(?[0-9,]+(?:\.[0-9]+)?\s*坪\)?/);
+            const ageMatch = s.match(/\(?屋齡[^)）\n]{1,12}年\)?/);
+            const targetMatch = pingMatch || ageMatch;
+            if (targetMatch) {
+              const idxStart = s.indexOf(targetMatch[0]);
+              const idxEnd = idxStart + targetMatch[0].length;
+              const totalLen = Math.max(1, s.length);
+              const subX0 = it.x0 + (it.x1 - it.x0) * (idxStart / totalLen);
+              const subX1 = it.x0 + (it.x1 - it.x0) * (idxEnd / totalLen);
+              const cand = {
+                x: Math.max(0, subX0 - 3),
+                y: Math.max(0, it.y0 - 2),
+                w: Math.max(16, (subX1 - subX0) + 6),
+                h: (it.y1 - it.y0) + 4
+              };
+              // Avoid duplicate highlight box if already covered
+              const alreadyCovered = resolvedBoxes.some(b =>
+                Math.abs(b.x - cand.x) < 12 && Math.abs(b.y - cand.y) < 10
+              );
+              if (!alreadyCovered) {
+                resolvedBoxes.push(cand);
+              }
+            }
+          });
+        }
+
+        if (resolvedBoxes.length > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'multiply';
+          resolvedBoxes.forEach(box => {
+            ctx.fillStyle = '#fef08a';
+            roundRect(ctx, box.x, box.y, box.w, box.h, 4);
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        // 2. Draw deep-blue bold yellow-highlighted annotations directly in natural blank spaces on the page
+        const baseFontSize = Math.max(16, Math.round(origW * 0.0155));
+        const padX = Math.round(baseFontSize * 0.42);
+        const padY = Math.round(baseFontSize * 0.25);
+        const lineHeight = Math.round(baseFontSize * 1.26);
+
+        ctx.font = `900 ${baseFontSize}px "PingFang TC", "Microsoft JhengHei", sans-serif`;
+        ctx.textBaseline = 'middle';
+
+        const placedTextRects = [];
+        const sortedOverlays = [...pageOverlays].sort((a, b) => (Number(a.anchor_y_percent || a.y_percent || 0)) - (Number(b.anchor_y_percent || b.y_percent || 0)));
+
+        sortedOverlays.forEach(ov => {
+          let labelText = String(ov.text || '').trim();
+          if (!labelText) return;
+
+          // Deterministic ROC building age override so ROC years (e.g. 民國74年 = 1985 -> 41.4年) are NEVER miscalculated!
+          if ((ov.kind === 'building_age' || labelText.includes('屋齡')) && calc.exactBuildingAgeStr) {
+            labelText = `（屋齡約 ${calc.exactBuildingAgeStr}）`;
+          } else if (calc.loanOverlayShort && (labelText.includes('貸款') || labelText.includes('設定') || labelText.includes('七八成') || labelText.includes('總價'))) {
+            labelText = `（${calc.loanOverlayShort}）`;
+          }
+
+          if (!labelText.startsWith('（') && !labelText.startsWith('(')) {
+            labelText = `（${labelText}）`;
+          }
+
+          const approxX = (Math.max(10, Math.min(960, Number(ov.anchor_x_percent ?? ov.x_percent) || 450)) / 1000) * origW;
+          const approxY = (Math.max(15, Math.min(985, Number(ov.anchor_y_percent ?? ov.y_percent) || 200)) / 1000) * origH;
+          const exactAnchor = resolveExactAnchor(pg, origImgData, ov.target_text, approxX, approxY);
+
+          const lines = wrapCanvasText(ctx, labelText, Math.round(origW * 0.42));
+          let maxLineW = 0;
+          lines.forEach(ln => {
+            const w = ctx.measureText(ln).width;
+            if (w > maxLineW) maxLineW = w;
+          });
+          const blockH = lines.length * lineHeight;
+
+          // Keep annotation snuggled closely right after the original text (`exactAnchor.x + 10`)
+          let drawX = Math.max(12, exactAnchor.x + 10);
+          let drawTop = Math.max(8, Math.min(origH - blockH - 8, exactAnchor.y - blockH / 2));
+
+          if (drawX + maxLineW > origW - 10) {
+            drawX = Math.max(12, origW - maxLineW - 10);
+          }
+
+          let guard = 0;
+          while (guard < 25) {
+            let hit = false;
+            for (const prev of placedTextRects) {
+              if (!(drawX + maxLineW + 4 < prev.x || drawX > prev.x + prev.w + 4) &&
+                  !(drawTop + blockH + 2 < prev.y || drawTop > prev.y + prev.h + 2)) {
+                // Prefer shifting horizontally right on the SAME row so it NEVER jumps down onto the next row!
+                if (prev.x + prev.w + 8 + maxLineW <= origW - 10) {
+                  drawX = prev.x + prev.w + 8;
+                } else {
+                  drawTop = prev.y + prev.h + 4;
+                }
+                hit = true;
+              }
+            }
+            if (!hit) break;
+            guard++;
+          }
+          if (drawTop + blockH > origH - 8) {
+            drawTop = Math.max(8, origH - blockH - 8);
+          }
+          placedTextRects.push({ x: drawX, y: drawTop, w: maxLineW, h: blockH });
+
+          // Unified style for ALL annotations: Yellow Highlighter (`#fef08a`) + Deep Blue Bold (`#07377a`) in parentheses, no boxes!
+          ctx.save();
+          lines.forEach((ln, li) => {
+            const lw = ctx.measureText(ln).width;
+            const cy = drawTop + lineHeight * (li + 0.5);
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.fillStyle = '#fef08a';
+            roundRect(ctx, drawX - 3, cy - baseFontSize * 0.56, lw + 6, baseFontSize * 1.12, 4);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.fillStyle = '#07377a';
+            ctx.fillText(ln, drawX, cy);
+          });
+          ctx.restore();
+        });
+
+        wrapper.appendChild(canvas);
+        container.appendChild(wrapper);
+      }
 
       document.getElementById('reportArea').scrollIntoView({ behavior: 'smooth' });
     }
 
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const chars = Array.from(text);
+      const lines = [];
+      let current = '';
+      for (const ch of chars) {
+        const test = current + ch;
+        if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+          lines.push(current);
+          current = ch;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // Render all extra calculation formulas, LVIT breakdown, loan rules, and structured notes cleanly in the bottom whitespace area
+    function renderBottomNotes(result, calc) {
+      const container = document.getElementById('bottomDynamicNotes');
+      container.innerHTML = '';
+
+      // 1. Loan calculation rule card (with 20-year purchase check)
+      const loanCard = document.createElement('div');
+      loanCard.className = 'note-card';
+      loanCard.innerHTML = calc.loanCardHtml;
+      container.appendChild(loanCard);
+
+
+      // 3. LVIT detailed calculation breakdown + single-header 2-column highlight box
+      if (calc.lvitHtml) {
+        const taxCard = document.createElement('div');
+        taxCard.className = 'note-card';
+        taxCard.innerHTML = calc.lvitHtml;
+        container.appendChild(taxCard);
+      }
+
+      // 4. Structured Supplementary Notes:
+      //    - Simple conversions (坪數換算 / 建物屋齡 / 地價單價) use compact inline flow (`white-space: nowrap` per item so phrases never wrap awkwardly mid-sentence!)
+      //    - Detailed survey/cadastral map analysis & risk checks use clean bullet lists
+      const structNotes = Array.isArray(result.structured_notes) ? result.structured_notes : [];
+      structNotes.forEach(sec => {
+        if (!sec || (!sec.heading && (!sec.bullets || sec.bullets.length === 0))) return;
+        const rawHeading = String(sec.heading || '');
+        // Skip duplicate "財務與貸款推估" card since "推算取得成本" already covers mortgage & price estimation
+        if (rawHeading.includes('財務') || rawHeading.includes('貸款')) return;
+
+        const filteredBullets = (Array.isArray(sec.bullets) ? sec.bullets : []).filter(b => {
+          const s = String(b || '');
+          return !s.includes('最高限額抵押權') && !s.includes('估算成交總價') && !s.includes('銀行最高限額');
+        });
+        if (filteredBullets.length === 0) return;
+
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        let inner = '';
+        if (sec.heading) {
+          inner += `<div class="note-card-heading">${sec.heading}</div>`;
+        }
+        const headingStr = String(sec.heading || '');
+        const useInlineFlow = Boolean(sec.inline_flow) || headingStr.includes('坪數') || headingStr.includes('屋齡') || headingStr.includes('地價');
+
+        if (filteredBullets.length > 0) {
+          if (useInlineFlow) {
+            inner += '<div class="inline-flow-list">';
+            filteredBullets.forEach((b, idx) => {
+              if (!b) return;
+              const sep = idx < filteredBullets.length - 1 ? ' ｜' : '';
+              inner += `<span class="inline-flow-item">${b}${sep}</span>`;
+            });
+            inner += '</div>';
+          } else {
+            inner += '<ul class="note-bullet-list">';
+            filteredBullets.forEach(b => {
+              if (b) inner += `<li>${b}</li>`;
+            });
+            inner += '</ul>';
+          }
+        }
+        card.innerHTML = inner;
+        container.appendChild(card);
+      });
+
+      // Fallback if older `bottom_notes` string array was returned
+      const legacyNotes = Array.isArray(result.bottom_notes) ? result.bottom_notes : [];
+      if (structNotes.length === 0 && legacyNotes.length > 0) {
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        let inner = `<div class="note-card-heading">📝 補充試算與圖面判讀說明</div><ul class="note-bullet-list">`;
+        legacyNotes.forEach(n => {
+          if (!n) return;
+          const parts = String(n).split(/[；;。]/).map(s => s.trim()).filter(Boolean);
+          parts.forEach(p => {
+            inner += `<li>${p}</li>`;
+          });
+        });
+        inner += '</ul>';
+        card.innerHTML = inner;
+        container.appendChild(card);
+      }
+
+      // 5. Render compact 4-card summary & risk box below the bottom notes
+      const sumBox = document.getElementById('summaryBelowBox');
+      if (sumBox && calc.summaryCardData) {
+        const s = calc.summaryCardData;
+        document.getElementById('sumAreaVal').textContent = s.areaVal;
+        document.getElementById('sumAreaSub').textContent = s.areaSub;
+        document.getElementById('sumPriceVal').textContent = s.priceVal;
+        document.getElementById('sumPriceSub').textContent = s.priceSub;
+        document.getElementById('sumTaxVal').textContent = s.taxVal;
+        document.getElementById('sumTaxSub').textContent = s.taxSub;
+
+        const rCard = document.getElementById('sumRiskCard');
+        rCard.className = 'kpi-card-compact';
+        if (s.riskLevel === 'high') rCard.classList.add('risk-high');
+        else if (s.riskLevel === 'med') rCard.classList.add('risk-med');
+        else rCard.classList.add('risk-low');
+
+        document.getElementById('sumRiskVal').textContent = s.riskTitle;
+        document.getElementById('sumRiskSub').textContent = s.riskSub;
+        sumBox.style.display = 'block';
+      }
+    }
+
     async function exportJPG() {
       const element = document.getElementById('reportArea');
-      const titleText = document.getElementById('reportTitle').textContent.replace(/[\/:*?"<>|]/g, '_');
+      const firstFileName = (selectedFiles[0]?.name || '謄本分析表').replace(/\.[^/.]+$/, '').replace(/[\/:*?"<>|]/g, '_');
       const btn = document.getElementById('exportJpgBtn');
       const origText = btn.textContent;
       btn.disabled = true;
@@ -1334,11 +2283,11 @@
         const canvas = await html2canvas(element, {
           scale: 2,
           useCORS: true,
-          backgroundColor: '#eef2f7',
+          backgroundColor: '#ffffff',
           ignoreElements: (el) => el.classList && el.classList.contains('no-print')
         });
         const link = document.createElement('a');
-        link.download = `${titleText}_深藍標註評估報告.jpg`;
+        link.download = `${firstFileName}_原圖深藍標註報告.jpg`;
         link.href = canvas.toDataURL('image/jpeg', 0.95);
         link.click();
       } catch (err) {

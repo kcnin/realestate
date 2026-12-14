@@ -770,89 +770,78 @@
         exactBuildingAgeStr = `${ageVal.toFixed(1)} 年`;
       }
 
-      // 1. 坪數與公設比精算（加總所有層次面積、附屬建物面積與共有部分面積，最後再乘上權利範圍並換算坪數）
+      // 1. 建物總坪數：只計入謄本中可確認的「可加總明細」，絕不使用總面積欄位。
+      // 主建物／層次／建物面積通常是同一面積的不同標示，不能互相相加；
+      // 若 AI 已提供逐項明細，只加總明細本身，不再用 sub_area_m2/common_area_m2 補值，
+      // 避免謄本未記載附屬建物時，模型誤填的數字被偷偷加進總坪數。
       const M2_TO_PING = 0.3025;
-      const mainM2 = Number(num.main_area_m2) || 0;
-      const layerM2 = Number(num.layer_area_m2) || 0;
-      const buildingM2 = Number(num.building_area_m2) || 0;
-      const subM2 = Number(num.sub_area_m2) || 0;
-      const commonM2 = Number(num.common_area_m2) || 0;
+      const numOrZero = v => {
+        const n = Number(v);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      };
+      const mainM2 = numOrZero(num.main_area_m2);
+      const layerM2 = numOrZero(num.layer_area_m2);
+      const buildingM2 = numOrZero(num.building_area_m2);
+      // total_area_m2 僅供辨識/標註用途，不參與總坪數計算。
+      const subM2 = numOrZero(num.sub_area_m2);
+      const commonM2 = numOrZero(num.common_area_m2);
 
-      const bShareNum = Number(num.building_share_numerator) || 0;
-      const bShareDen = Number(num.building_share_denominator) || 1;
-      const bShareRatio = (bShareNum > 0 && bShareDen > 0) ? (bShareNum / bShareDen) : 1.0;
+      const bShareNum = numOrZero(num.building_share_numerator);
+      const bShareDen = numOrZero(num.building_share_denominator) || 1;
+      const bShareRatio = (bShareNum > 0 && bShareDen > 0 && bShareNum <= bShareDen)
+        ? (bShareNum / bShareDen) : 1;
 
       const rawLayerItems = Array.isArray(num.layer_items_m2) ? num.layer_items_m2 : [];
-      const validLayerItems = [];
-      const seenItemKeys = new Set();
-      rawLayerItems.forEach(item => {
-        if (!item) return;
-        const lbl = String(item.label || '').trim();
-        const m2Val = Number(item.m2) || 0;
-        // Ignore obviously tiny mis-parsed fragments (< 1 m2) or total-area labels
-        if (m2Val < 1.0) return;
-        if (lbl.includes('總面積') || lbl.includes('總計面積')) return;
-        const key = `${lbl}__${m2Val.toFixed(4)}`;
-        if (seenItemKeys.has(key)) return;
-        seenItemKeys.add(key);
-        validLayerItems.push({ label: lbl || '層次面積', m2: m2Val });
-      });
+      const validLayerItems = rawLayerItems.filter(item => {
+        if (!item) return false;
+        const label = String(item.label || '').trim();
+        const m2 = Number(item.m2);
+        return Number.isFinite(m2) && m2 > 0 &&
+          !/總面積|總計面積|總計|合計面積|建物總坪數/.test(label);
+      }).map(item => ({ label: String(item.label || '建物面積').trim(), m2: Number(item.m2) }));
 
       let baseComponentM2 = 0;
+      let commonComponentM2 = 0;
       const breakdownParts = [];
+      const hasDetailedItems = validLayerItems.length > 0;
 
-      if (validLayerItems.length > 0) {
-        let sumLayersOnly = 0;
-        let hasSubInItems = false;
-        let hasCommonInItems = false;
+      if (hasDetailedItems) {
+        // 明細模式：僅加總 AI 從謄本逐列辨識出的實際明細，不從其他欄位補加任何面積。
+        // 同名、同面積的不同樓層仍保留；但「總面積」已在上方排除。
         validLayerItems.forEach(it => {
-          baseComponentM2 += it.m2;
-          if (it.label.includes('附屬') || it.label.includes('陽臺') || it.label.includes('陽台') || it.label.includes('雨遮')) {
-            hasSubInItems = true;
-          } else if (it.label.includes('共有') || it.label.includes('公設')) {
-            hasCommonInItems = true;
+          if (/共有|公設/.test(it.label)) {
+            // 共有部分只能使用已換算為本戶持分的面積。
+            commonComponentM2 += it.m2;
+            breakdownParts.push(`${it.label}${(it.m2 * M2_TO_PING).toFixed(2)}坪`);
           } else {
-            sumLayersOnly += it.m2;
+            baseComponentM2 += it.m2;
+            breakdownParts.push(`${it.label}${(it.m2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
           }
-          breakdownParts.push(`${it.label}${(it.m2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
         });
-        if (!hasSubInItems && subM2 >= 1.0) {
+      } else {
+        // 無逐項明細時，只能從主建物／層次／建物面積三個互為替代的欄位擇一。
+        // 完全不採用 total_area_m2；附屬建物及共有部分只在 AI 確認謄本有明確數值時才納入。
+        const baseFloorM2 = layerM2 || mainM2 || buildingM2;
+        if (baseFloorM2 > 0) {
+          baseComponentM2 = baseFloorM2;
+          breakdownParts.push(`層次／主建物面積${(baseFloorM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        }
+        if (subM2 > 0) {
           baseComponentM2 += subM2;
           breakdownParts.push(`附屬建物${(subM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
         }
-        if (!hasCommonInItems && commonM2 >= 1.0) {
-          baseComponentM2 += commonM2;
-          breakdownParts.push(`共有部分${(commonM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        if (commonM2 > 0) {
+          commonComponentM2 = commonM2;
+          breakdownParts.push(`共有部分（本戶持分）${(commonM2 * M2_TO_PING).toFixed(2)}坪`);
         }
-      } else {
-        const partsList = [];
-        const baseFloorM2 = (layerM2 >= 1.0) ? layerM2 : (mainM2 >= 1.0 ? mainM2 : 0);
-        if (baseFloorM2 > 0) {
-          baseComponentM2 += baseFloorM2;
-          partsList.push(`層次面積${(baseFloorM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
-        }
-        if (buildingM2 >= 1.0 && Math.abs(buildingM2 - baseFloorM2) > 0.01) {
-          baseComponentM2 += buildingM2;
-          partsList.push(`建物面積${(buildingM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
-        }
-        if (subM2 >= 1.0) {
-          baseComponentM2 += subM2;
-          partsList.push(`附屬建物${(subM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
-        }
-        if (commonM2 >= 1.0) {
-          baseComponentM2 += commonM2;
-          partsList.push(`共有部分${(commonM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
-        }
-        breakdownParts.push(...partsList);
       }
 
-      const effectiveTotalM2 = baseComponentM2 * bShareRatio;
-
+      const effectiveTotalM2 = (baseComponentM2 * bShareRatio) + commonComponentM2;
       const mainPing = mainM2 * M2_TO_PING;
       const layerPing = layerM2 * M2_TO_PING;
       const buildingPing = buildingM2 * M2_TO_PING;
       const subPing = subM2 * M2_TO_PING;
-      const commonPing = commonM2 * M2_TO_PING;
+      const commonPing = commonComponentM2 * M2_TO_PING;
       const totalPing = effectiveTotalM2 * M2_TO_PING;
       const rawPublicRatio = totalPing > 0 ? ((commonPing / totalPing) * 100) : 0;
       const publicRatio = (rawPublicRatio > 0 && rawPublicRatio <= 100) ? rawPublicRatio : 0;
@@ -953,7 +942,7 @@
       let lvitOverlayShort = '';
       let foolproofLandNote = '';
 
-      if (landTotalM2 > 0 && shareNum > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
+      if (currentRocYear <= 115 && landTotalM2 > 0 && shareNum > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
         const myLandM2 = landTotalM2 * (shareNum / shareDen);
         const myLandPing = myLandM2 * M2_TO_PING;
         const cpiPct = lookupCPI(prevYear, prevMonth);
@@ -1046,6 +1035,10 @@
         `;
       }
 
+      if (currentRocYear > 115) {
+        lvitHtml = '<div class="note-card-heading">⚠ 土地增值稅年度基準待更新</div><p>目前系統內建基準僅到民國115年（2026年）。為避免使用過期 CPI／公告地價指數產生錯誤稅額，已暫停土增稅試算；請更新年度指數後再計算。</p>';
+      }
+
       const totalPingStr = totalPing > 0 ? `${totalPing.toFixed(3)} 坪` : '--';
       const shareNotePart = (bShareNum > 0 && bShareDen > 0 && bShareRatio !== 1) ? `（持分×${bShareNum}/${bShareDen}）` : '';
       const totalPingSubStr = totalPing > 0
@@ -1074,9 +1067,9 @@
         sumPriceSubStr = `僅有民間／私人借貸設定，不適用銀行房貸成數回推`;
       }
 
-      let sumTaxValStr = '資料不足';
-      let sumTaxSubStr = '請確認土地現值與前次移轉資料';
-      if (landTotalM2 > 0 && shareNum > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
+      let sumTaxValStr = currentRocYear > 115 ? '年度基準待更新' : '資料不足';
+      let sumTaxSubStr = currentRocYear > 115 ? '內建 CPI／公告地價指數僅至民國115年，已停止試算以避免誤算' : '請確認土地現值與前次移轉資料';
+      if (currentRocYear <= 115 && landTotalM2 > 0 && shareNum > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
         const myLandM2 = landTotalM2 * (shareNum / shareDen);
         const cpiPct = lookupCPI(prevYear, prevMonth);
         const totalCurrentVal = effectiveCurrentUnitVal * myLandM2;
@@ -1259,13 +1252,19 @@
       renderFileList();
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[ch]);
+    }
+
     function renderFileList() {
       const list = document.getElementById('fileList');
       list.innerHTML = '';
       selectedFiles.forEach((f, idx) => {
         const chip = document.createElement('div');
         chip.className = 'file-chip';
-        chip.innerHTML = `<span title="${f.name}">${f.name}</span><button onclick="removeFile(${idx})" aria-label="移除">×</button>`;
+        chip.innerHTML = `<span title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span><button type="button" onclick="removeFile(${idx})" aria-label="移除">×</button>`;
         list.appendChild(chip);
       });
     }
@@ -1451,6 +1450,16 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
 ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
 - 若原圖上**已經有**印出該項換算（例如 \`(約 21.48 坪)\`），就放入 \`existing_highlights\`（框出該括號幾坪，**不要框到平方公尺**）；若原圖上**沒有**，就放入 \`overlays\`，且 \`is_warning\` 一律設為 \`false\`（統一使用深藍粗體＋黃色螢光）。
 
+【坪數計算欄位定義（最高優先：保守核算，禁止自行補面積）】
+- 建物總坪數計算程式會完全忽略 total_area_m2；此欄僅供辨識/標註，不得拿來加總或補足明細。
+- layer_items_m2 只能逐列列出謄本中「可加總的實際組成項目」，例如層次/主建物、謄本明確記載的附屬建物、可確認為本戶持分的共有部分。不可把「總面積／合計／總計」放入 layer_items_m2，也不可把同一面積的不同欄位別名重複列入。
+- 附屬建物只有在原始謄本明確記載附屬建物面積且數值清楚時，才填 sub_area_m2 並列入 layer_items_m2；若謄本未記載、空白、無數字或無法辨認，一律填 0，絕不可推測、套用範例值或從總面積倒推出來。
+- 共有部分只有在能確認本戶應計入的持分面積時才填數值；若謄本只有整棟共有部分總面積，或無法確認本戶持分換算，common_area_m2 填 0，並在 structured_notes 標示「共有部分持分待核對」。
+- 若 layer_items_m2 已列出明細，程式只加總該明細，不會再從 sub_area_m2 或 common_area_m2 補加；因此明細必須完整、只列一次每個實際組成項目。
+- 若沒有可用的逐項明細，程式只會在 layer_area_m2、main_area_m2、building_area_m2 中擇一作為基礎面積（優先層次面積），再加上原始謄本明確記載且有數值的附屬建物及本戶共有部分持分。三個基礎欄位互為替代，絕不可互相相加。
+- 主建物／層次／附屬建物依 building_share_numerator / building_share_denominator 計算；共有部分持分面積已是本戶分配值，不可再次乘上主建物權利範圍。
+- total_area_m2 一律只供原文辨識/標註，不作為計算依據；即使有數字也不得用它補入建物總坪數。
+
 請嚴格以純 JSON 格式回傳（不要包含 \`\`\`json 標記以外的多餘文字）：
 {
   "page_classifications": [
@@ -1466,7 +1475,8 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
     "building_complete_roc_month": 7,
     "layer_items_m2": [
       { "label": "層次面積", "m2": 75.00 },
-      { "label": "附屬建物面積", "m2": 9.94 }
+      { "label": "附屬建物面積", "m2": 9.94 },
+      { "label": "共有部分（本戶持分）", "m2": 17.66 }
     ],
     "main_area_m2": 75.00,
     "layer_area_m2": 0,
@@ -1527,9 +1537,9 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
               fb.style.color = '#0b4a9f';
               fb.textContent = `正在連線 ${modelName}（第 ${attempt} 輪嘗試）...`;
             }
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
               body: JSON.stringify({
                 contents: [{
                   role: 'user',
@@ -1544,7 +1554,10 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
               })
             });
 
-            const resJson = await response.json();
+            const resJson = await response.json().catch(() => ({}));
+            if (!response.ok && !resJson.error) {
+              throw new Error(`Gemini API HTTP ${response.status}：請檢查金鑰、模型權限或配額。`);
+            }
             if (!resJson.error) {
               data = resJson;
               break;
@@ -1579,6 +1592,9 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         let rawText = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
         rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
         const result = JSON.parse(rawText);
+        if (!result || typeof result !== 'object' || !result.numeric || typeof result.numeric !== 'object') {
+          throw new Error('AI 回傳資料格式不完整，缺少 numeric 數值欄位；請重新整理或重試。');
+        }
 
         const calc = runDeterministicCalculator(result);
         await drawAnnotatedPages(result, calc);
@@ -1586,7 +1602,7 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
 
         if (fb) {
           fb.style.color = '#047857';
-          fb.textContent = '✓ 已自動依「建物→土地→測量圖→地籍圖」排序，並完成黃色螢光與深藍標註！';
+          fb.textContent = '已分析完成';
         }
       } catch (err) {
         console.error(err);
@@ -1903,7 +1919,7 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         const badge = document.createElement('div');
         badge.className = 'page-badge';
         badge.innerHTML = `
-          <div><span class="doc-order-tag">${pg.docLabel}</span><span>${pg.fileName}（第 ${pg.pageNum}/${pg.totalPages} 頁）</span></div>
+          <div><span class="doc-order-tag">${pg.docLabel}</span><span>${escapeHtml(pg.fileName)}（第 ${pg.pageNum}/${pg.totalPages} 頁）</span></div>
           <span style="color:#07377a; font-size:0.84rem;">原比例無縮放＋空白處深藍螢光標註</span>
         `;
         wrapper.appendChild(badge);
@@ -2120,7 +2136,7 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         card.className = 'note-card';
         let inner = '';
         if (sec.heading) {
-          inner += `<div class="note-card-heading">${sec.heading}</div>`;
+          inner += `<div class="note-card-heading">${escapeHtml(sec.heading)}</div>`;
         }
         const headingStr = String(sec.heading || '');
         const cleanBullets = (Array.isArray(sec.bullets) ? sec.bullets : []).map(b => String(b || '').replace(/[｜|]\s*$/, '').trim()).filter(Boolean);
@@ -2132,13 +2148,13 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
             cleanBullets.forEach((b, idx) => {
               if (!b) return;
               const sep = idx < cleanBullets.length - 1 ? ' ｜' : '';
-              inner += `<span class="inline-flow-item">${b}${sep}</span>`;
+              inner += `<span class="inline-flow-item">${escapeHtml(b)}${sep}</span>`;
             });
             inner += '</div>';
           } else {
             inner += '<ul class="note-bullet-list">';
             cleanBullets.forEach(b => {
-              if (b) inner += `<li>${b}</li>`;
+              if (b) inner += `<li>${escapeHtml(b)}</li>`;
             });
             inner += '</ul>';
           }
@@ -2157,7 +2173,7 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
           if (!n) return;
           const parts = String(n).split(/[；;。]/).map(s => s.trim()).filter(Boolean);
           parts.forEach(p => {
-            inner += `<li>${p}</li>`;
+            inner += `<li>${escapeHtml(p)}</li>`;
           });
         });
         inner += '</ul>';

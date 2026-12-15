@@ -61,6 +61,9 @@
 
     /* Header */
     .header {
+      max-width: 860px;
+      margin-left: auto;
+      margin-right: auto;
       background: linear-gradient(135deg, #0f3d7a 0%, #1652a0 100%);
       color: #fff;
       padding: 20px 22px;
@@ -97,6 +100,9 @@
     /* Year Expiration Banner */
     .year-banner {
       display: none;
+      max-width: 860px;
+      margin-left: auto;
+      margin-right: auto;
       background: var(--danger-bg);
       border: 1px solid var(--danger-border);
       border-left: 5px solid var(--danger);
@@ -110,10 +116,13 @@
 
     /* Panel Card */
     .panel {
+      max-width: 860px;
+      margin-left: auto;
+      margin-right: auto;
       background: var(--card);
       border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
       border: 1px solid var(--border-light);
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
@@ -236,8 +245,9 @@
     .file-list {
       display: flex;
       flex-wrap: wrap;
+      justify-content: center;
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 12px;
     }
     .file-chip {
       background: var(--primary-soft);
@@ -361,15 +371,18 @@
 
     /* Bottom Whitespace Notes & Calculation Formulas - Compact & Cleanly Segmented */
     .bottom-notes-box {
+      max-width: 920px;
+      margin-left: auto;
+      margin-right: auto;
       background: #f8fafc;
       border: 1.5px solid #93c5fd;
       border-top: 4px solid var(--primary);
       border-radius: 12px;
-      padding: 14px 16px;
-      margin-top: 16px;
+      padding: 11px 13px;
+      margin-top: 12px;
       font-size: 0.94rem;
       color: var(--text-secondary);
-      line-height: 1.55;
+      line-height: 1.45;
     }
     .bottom-notes-title {
       font-weight: 800;
@@ -379,16 +392,24 @@
       padding-bottom: 6px;
       border-bottom: 1.5px solid #dbeafe;
     }
-    .note-card {
-      padding: 10px 14px;
-      border-radius: 10px;
-      margin-bottom: 10px;
+    #bottomDynamicNotes {
+      border: none;
+      border-left: 3px solid var(--blue-box-border);
+      border-radius: 6px;
+      overflow: hidden;
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid var(--blue-box-border);
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+      margin-bottom: 6px;
+    }
+    .note-card {
+      padding: 5px 9px;
+      border-radius: 0;
+      margin-bottom: 0;
+      background: #ffffff;
+      border: none;
+      box-shadow: none;
     }
     .note-card:last-child {
+      border-bottom: none;
       margin-bottom: 0;
     }
     .note-card-heading {
@@ -410,29 +431,35 @@
       margin-bottom: 0;
     }
     .note-bullet-list {
-      margin: 4px 0 0;
-      padding-left: 18px;
+      margin: 3px 0 0;
+      padding-left: 16px;
     }
     .note-bullet-list li {
-      margin-bottom: 4px;
-      color: var(--text);
-      font-weight: 600;
-      line-height: 1.55;
+      margin-bottom: 2px;
+      color: var(--text-secondary);
+      font-weight: 400;
+      font-size: 0.92rem;
+      line-height: 1.42;
+    }
+    .note-bullet-list li strong,
+    .note-bullet-list li b {
+      font-weight: 400;
     }
     .note-bullet-list li:last-child {
       margin-bottom: 0;
     }
     .lvit-final-box {
       display: block;
-      margin-top: 8px;
-      padding: 9px 12px;
+      max-width: 780px;
+      margin-top: 6px;
+      padding: 7px 10px;
       background: #fef08a;
       border: 1.5px solid #eab308;
       border-radius: 8px;
       color: #07377a;
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 900;
-      line-height: 1.5;
+      line-height: 1.4;
     }
     .lvit-box-header {
       font-size: 0.96rem;
@@ -553,6 +580,173 @@
     .kpi-card-compact.risk-low { border-top-color: var(--safe); background: var(--safe-bg); }
     .kpi-card-compact.risk-low .kpi-val-compact { color: var(--safe); }
 
+
+    /* Exact Excel 1.謄本數據 Layout Styles - Ultra-Compact Single-Screen Fit */
+    .excel-grid-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1.5px solid #334155;
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+    table.excel-exact-table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      font-size: 0.86rem;
+      line-height: 1.1;
+      color: #0f172a;
+    }
+    table.excel-exact-table th,
+    table.excel-exact-table td {
+      border: 1px solid #94a3b8;
+      padding: 1px 6px;
+      height: 24px;
+      line-height: 1.1;
+      vertical-align: middle;
+    }
+    /* Row 1-2 Banner */
+    table.excel-exact-table tr.ex-banner-row td {
+      background: #dbeafe;
+      color: #0f3d7a;
+      font-weight: 800;
+      text-align: center;
+      font-size: 0.88rem;
+      line-height: 1.25;
+      padding: 4px 8px;
+      height: auto;
+      border-bottom: 1.5px solid #64748b;
+    }
+    /* Column Header Rows (Row 4, Row 10, Row 21) */
+    table.excel-exact-table tr.ex-col-header td {
+      background: #dbeafe;
+      color: #0f172a;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      padding: 2px 6px;
+      height: 24px;
+      border-top: 1.5px solid #475569;
+      border-bottom: 1.5px solid #475569;
+    }
+    /* Section Banners (建物資料 / 土地資料) - Deeper Blue Divider so Yellow = Manual Input Only */
+    table.excel-exact-table tr.ex-section-banner td {
+      background: #1d4ed8;
+      color: #ffffff;
+      font-weight: 900;
+      text-align: left;
+      padding: 3px 8px;
+      height: 24px;
+      line-height: 1.15;
+      border-top: 1.5px solid #1e3a8a;
+    }
+    /* Item Labels (Col B:D) */
+    table.excel-exact-table td.ex-label {
+      font-weight: 800;
+      background: #f8fafc;
+      color: #0f172a;
+      white-space: nowrap;
+      width: 108px;
+    }
+    table.excel-exact-table td.ex-manual-td {
+      background: #fef9c3 !important;
+      padding: 1px 4px !important;
+    }
+    /* Red-font Editable Input Cells matching FFC00000 in Excel - Pale/Bright Yellow, No Border */
+    .ex-red-input {
+      width: 100%;
+      min-width: 64px;
+      height: 21px;
+      padding: 0 5px;
+      line-height: 1;
+      border: none;
+      border-radius: 0;
+      background: #fef9c3;
+      color: #c00000;
+      font-weight: 800;
+      font-size: 14px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .ex-red-input:focus {
+      outline: none;
+      border-color: #c00000;
+      background: #fef08a;
+    }
+    .ex-red-input.share-num {
+      min-width: 54px;
+      text-align: center;
+    }
+    /* Formula Output Cells */
+    table.excel-exact-table td.ex-formula-ping {
+      text-align: right;
+      font-weight: 800;
+      color: #0f172a;
+      background: #ffffff;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    table.excel-exact-table td.ex-formula-pct {
+      text-align: center;
+      font-weight: 700;
+      color: #c00000;
+      background: #ffffff;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Stars & 分之 Columns (Col J, L, N) */
+    table.excel-exact-table td.ex-star {
+      text-align: center;
+      color: #c00000;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      width: 48px;
+      background: #fff;
+    }
+    table.excel-exact-table td.ex-fenzhi {
+      text-align: center;
+      color: #c00000;
+      font-weight: 800;
+      white-space: nowrap;
+      width: 40px;
+      background: #fff;
+    }
+    /* Summary Rows (Row 16-19, Row 25) - Blue label & matching output cell background */
+    table.excel-exact-table tr.ex-summary-row td.ex-sum-label {
+      font-weight: 900;
+      background: #dbeafe;
+      color: #0f3d7a;
+      white-space: nowrap;
+    }
+    table.excel-exact-table tr.ex-summary-row td.ex-sum-val {
+      text-align: right;
+      font-weight: 900;
+      font-size: 0.94rem;
+      background: #dbeafe;
+      color: #07377a;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    table.excel-exact-table tr.ex-summary-row td.ex-sum-unit {
+      text-align: center;
+      font-weight: 800;
+      background: #dbeafe;
+      color: #0f3d7a;
+      white-space: nowrap;
+    }
+    table.excel-exact-table td.ex-empty-merge {
+      background: #f8fafc;
+    }
+    table.excel-exact-table td.ex-note-col {
+      font-size: 0.8rem;
+      color: #475569;
+      background: #ffffff;
+      min-width: 135px;
+    }
+
     /* Footer matching K. Studio exact reference image */
     footer {
       display: flex;
@@ -572,6 +766,7 @@
       vertical-align: middle;
       display: inline-block;
     }
+
   </style>
 </head>
 <body>
@@ -580,10 +775,10 @@
     <div class="header">
       <div class="header-text">
         <h1>謄本分析表</h1>
-        <p>支援電傳、謄本解析(PDF,JPEG適用)</p>
+        <p>支援電傳、謄本解析(PDF,JPG適用)</p>
       </div>
       <div class="year-badge" id="yearBadge">
-        2026 版本（每年可用，跨年請更新）
+        2026 版本（隔年請更新）
       </div>
     </div>
 
@@ -601,7 +796,7 @@
       <div class="api-drawer" id="apiDrawer">
         <input type="text" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="貼上 Gemini API Key（用於土增稅與謄本演算，僅存於本機瀏覽器）" oninput="onApiKeyInput()" />
         <button type="button" class="btn btn-primary" style="flex:0 0 auto; min-width:auto;" onclick="saveApiKey()">儲存並記憶金鑰</button>
-        <button type="button" class="btn btn-secondary" onclick="clearApiKey()">清除</button>
+        <button type="button" class="btn btn-secondary" onclick="clearApiKey()">清空</button>
       </div>
       <div id="keyFeedbackMsg" style="margin-top:8px; font-size:0.9rem; font-weight:700; color:#0b4a9f;"></div>
 
@@ -609,14 +804,14 @@
         <span class="upload-icon">📄</span>
         <strong>點擊選取檔案，或直接拖曳至此（可任意順序上傳）</strong>
         <input type="file" id="fileInput" multiple accept=".pdf,image/*" style="display:none" onchange="handleFiles(this.files)" />
+        <div class="file-list" id="fileList" onclick="event.stopPropagation()"></div>
       </div>
-
-      <div class="file-list" id="fileList"></div>
 
       <div class="action-bar">
         <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeDocuments()">重點標記</button>
         <button class="btn btn-secondary" onclick="resetAll()">清空</button>
         <button class="btn btn-secondary" onclick="reanalyzeCurrentFiles()">重新整理</button>
+        <button type="button" class="btn btn-primary" onclick="openManualExcelTable()">開啟謄本資料</button>
         <button class="btn btn-jpg" id="exportJpgBtn" style="display:none;" onclick="exportJPG()">下載JPG</button>
       </div>
 
@@ -628,15 +823,15 @@
 
     <!-- Annotated Original Document Output Area -->
     <div id="reportArea">
-      <!-- Rendered Original Pages Sorted Automatically: 1.建物謄本 -> 2.土地謄本 -> 3.測量成果圖 -> 4.地籍圖 -->
+      <!-- Rendered Original Pages Sorted Automatically: 1.建物謄本 -> 2.土地謄本 -->
       <div class="annotated-pages-container" id="annotatedPagesContainer"></div>
 
       <!-- Bottom Whitespace Area: 4 Summary Cards at Top + Segmented Calculation Formulas & Notes -->
       <div class="bottom-notes-box" id="bottomNotesBox">
-        <div class="bottom-notes-title">📌 謄本精算明細與綜合備註（2026 版本試算）</div>
+        <div class="bottom-notes-title">📌 綜合備註</div>
 
         <!-- 4 Summary Cards at the very top of bottom notes (no "綜合總初估與風險判斷" title text) -->
-        <div id="summaryBelowBox" style="display:none; margin-bottom:10px;">
+        <div id="summaryBelowBox" style="display:none; margin-bottom:8px;">
           <div class="kpi-grid-compact">
             <div class="kpi-card-compact">
               <div class="kpi-label-compact">建物總坪數（含公設／附屬）</div>
@@ -661,18 +856,265 @@
           </div>
         </div>
 
+      <!-- Integrated Exact Excel Sheet: 1.謄本數據 -->
+      <div id="excelAreaSection" style="margin-top:0; margin-bottom:8px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+          <strong style="color:#0f3d7a; font-size:1.05rem;">📊 謄本數據</strong>
+          <div class="no-print" style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:0.84rem;" onclick="resetExactExcel('ex')">歸零重設</button>
+          </div>
+        </div>
+        
+      <div class="excel-grid-wrapper">
+        <table class="excel-exact-table">
+          <tbody>
+            <!-- Row 1-2 Banner -->
+            <tr class="ex-banner-row">
+              <td colspan="10">請確認各項目的面積（黃底紅字欄位可直接填寫，上傳謄本後亦會自動帶入）</td>
+            </tr>
+
+            <!-- Building Section Banner -->
+            <tr class="ex-section-banner">
+              <td colspan="10">建物資料</td>
+            </tr>
+
+            <!-- Row 4 Header: 主建物與附屬建物 -->
+            <tr class="ex-col-header">
+              <td>項目</td>
+              <td>平方公尺</td>
+              <td>註解</td>
+              <td>換算後坪數</td>
+              <td colspan="6" rowspan="6" style="background:#f1f5f9; border-left:1px solid #94a3b8; border-right:none; border-top:none; border-bottom:none;"></td>
+            </tr>
+
+            <!-- Row 5-6: 層次面積 1~2 -->
+            <tr>
+              <td class="ex-label">層次面積1</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_layer1_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-note-col" id="ex_layer1_note">主建物樓層</td>
+              <td class="ex-formula-ping" id="ex_layer1_ping">0.000</td>
+            </tr>
+            <tr>
+              <td class="ex-label">層次面積2</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_layer2_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-note-col" id="ex_layer2_note">多樓層主建物</td>
+              <td class="ex-formula-ping" id="ex_layer2_ping">0.000</td>
+            </tr>
+
+            <!-- Row 7-9: 附屬建物 1~3 -->
+            <tr>
+              <td class="ex-label">附屬建物1</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_sub1_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-note-col" id="ex_sub1_note">陽台等</td>
+              <td class="ex-formula-ping" id="ex_sub1_ping">0.000</td>
+            </tr>
+            <tr>
+              <td class="ex-label">附屬建物2</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_sub2_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-note-col" id="ex_sub2_note">雨遮等</td>
+              <td class="ex-formula-ping" id="ex_sub2_ping">0.000</td>
+            </tr>
+            <tr>
+              <td class="ex-label">附屬建物3</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_sub3_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-note-col" id="ex_sub3_note">其他附屬</td>
+              <td class="ex-formula-ping" id="ex_sub3_ping">0.000</td>
+            </tr>
+
+            <!-- Row 10 Header: 共有部分（公設1~4、車位1） -->
+            <tr class="ex-col-header">
+              <td>項目</td>
+              <td>平方公尺</td>
+              <td>百分比</td>
+              <td>換算後坪數</td>
+              <td>星星</td>
+              <td>持分分母</td>
+              <td>分之</td>
+              <td>持分分子</td>
+              <td>星星</td>
+              <td>註解</td>
+            </tr>
+
+            <!-- Row 11-14: 公設 1~4 -->
+            <tr>
+              <td class="ex-label">公設1</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_pub1_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-formula-pct" id="ex_pub1_pct">0.00%</td>
+              <td class="ex-formula-ping" id="ex_pub1_ping">0.000</td>
+              <td class="ex-star">*****</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_pub1_den" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-fenzhi">分之</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_pub1_num" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-star">*****</td>
+              <td class="ex-note-col" id="ex_pub1_note">請輸入謄本的x分之x</td>
+            </tr>
+            <tr>
+              <td class="ex-label">公設2</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_pub2_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-formula-pct" id="ex_pub2_pct">0.00%</td>
+              <td class="ex-formula-ping" id="ex_pub2_ping">0.000</td>
+              <td class="ex-star">*****</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_pub2_den" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-fenzhi">分之</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_pub2_num" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-star">*****</td>
+              <td class="ex-note-col" id="ex_pub2_note">請輸入謄本的x分之x</td>
+            </tr>
+            <tr>
+              <td class="ex-label">公設3</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_pub3_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-formula-pct" id="ex_pub3_pct">0.00%</td>
+              <td class="ex-formula-ping" id="ex_pub3_ping">0.000</td>
+              <td class="ex-star">*****</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_pub3_den" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-fenzhi">分之</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_pub3_num" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-star">*****</td>
+              <td class="ex-note-col" id="ex_pub3_note">請輸入謄本的x分之x</td>
+            </tr>
+            <tr>
+              <td class="ex-label">公設4</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_pub4_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-formula-pct" id="ex_pub4_pct">0.00%</td>
+              <td class="ex-formula-ping" id="ex_pub4_ping">0.000</td>
+              <td class="ex-star">*****</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_pub4_den" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-fenzhi">分之</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_pub4_num" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-star">*****</td>
+              <td class="ex-note-col" id="ex_pub4_note">請輸入謄本的x分之x</td>
+            </tr>
+
+            <!-- Row 15: 車位 1 -->
+            <tr>
+              <td class="ex-label">車位1</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_car1_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-formula-pct" id="ex_car1_pct">0.00%</td>
+              <td class="ex-formula-ping" id="ex_car1_ping">0.000</td>
+              <td class="ex-star">*****</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_car1_den" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-fenzhi">分之</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_car1_num" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-star">*****</td>
+              <td class="ex-note-col" id="ex_car1_note">請輸入謄本的x分之x</td>
+            </tr>
+
+            <!-- Row 16-19: 建物彙總結果 -->
+            <tr class="ex-summary-row">
+              <td class="ex-sum-label">含車位總坪數</td>
+              <td class="ex-sum-val" id="ex_total_with_car">0.000</td>
+              <td class="ex-sum-unit" colspan="2">坪</td>
+              <td colspan="6" rowspan="4" class="ex-empty-merge" style="background:#eff6ff; color:#0f3d7a; font-size:0.8rem; line-height:1.25; padding:3px 10px;">
+                <strong>公式自動連動說明：</strong><br/>
+                • 專有部分（主建物層次 ＋ 附屬建物，公式：平方公尺 × 0.3025）<br/>
+                • 含車位總坪數 ＝（層次＋附屬＋公設1~4持分＋車位1持分）× 0.3025<br/>
+                • 不含車位總坪數 ＝（層次＋附屬＋公設1~4持分）× 0.3025<br/>
+                • 本案公設比 ＝ 公設1~4持分 ÷（層次＋附屬＋公設1~4持分）
+              </td>
+            </tr>
+            <tr class="ex-summary-row">
+              <td class="ex-sum-label">不含車位總坪數</td>
+              <td class="ex-sum-val" id="ex_total_no_car">0.000</td>
+              <td class="ex-sum-unit" colspan="2">坪</td>
+            </tr>
+            <tr class="ex-summary-row">
+              <td class="ex-sum-label">車位坪數</td>
+              <td class="ex-sum-val" id="ex_car_ping">0.000</td>
+              <td class="ex-sum-unit" colspan="2">坪</td>
+            </tr>
+            <tr class="ex-summary-row">
+              <td class="ex-sum-label">本案公設比</td>
+              <td class="ex-sum-val" id="ex_pub_ratio">0.00%</td>
+              <td class="ex-sum-unit" colspan="2">百分比</td>
+            </tr>
+
+            <!-- Land Section Banner -->
+            <tr class="ex-section-banner">
+              <td colspan="10">土地資料</td>
+            </tr>
+
+            <!-- Row 21 Header: 土地欄位標題 -->
+            <tr class="ex-col-header">
+              <td>項目</td>
+              <td>平方公尺</td>
+              <td>百分比</td>
+              <td>換算後坪數</td>
+              <td>星星</td>
+              <td>持分分母</td>
+              <td>分之</td>
+              <td>持分分子</td>
+              <td>星星</td>
+              <td>註解</td>
+            </tr>
+
+            <!-- Row 22-24: 地號 1~3 -->
+            <tr>
+              <td class="ex-label">地號1</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_land1_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-formula-pct" id="ex_land1_pct">0.00%</td>
+              <td class="ex-formula-ping" id="ex_land1_ping">0.000</td>
+              <td class="ex-star">*****</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_land1_den" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-fenzhi">分之</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_land1_num" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-star">*****</td>
+              <td class="ex-note-col" id="ex_land1_note">請輸入謄本的x分之x</td>
+            </tr>
+            <tr>
+              <td class="ex-label">地號2</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_land2_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-formula-pct" id="ex_land2_pct">0.00%</td>
+              <td class="ex-formula-ping" id="ex_land2_ping">0.000</td>
+              <td class="ex-star">*****</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_land2_den" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-fenzhi">分之</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_land2_num" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-star">*****</td>
+              <td class="ex-note-col" id="ex_land2_note">請輸入謄本的x分之x</td>
+            </tr>
+            <tr>
+              <td class="ex-label">地號3</td>
+              <td class="ex-manual-td"><input type="number" step="0.01" min="0" class="ex-red-input" id="ex_land3_m2" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-formula-pct" id="ex_land3_pct">0.00%</td>
+              <td class="ex-formula-ping" id="ex_land3_ping">0.000</td>
+              <td class="ex-star">*****</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_land3_den" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-fenzhi">分之</td>
+              <td class="ex-manual-td"><input type="number" step="1" min="0" class="ex-red-input share-num" id="ex_land3_num" value="0" oninput="recalcExactExcel('ex')" /></td>
+              <td class="ex-star">*****</td>
+              <td class="ex-note-col" id="ex_land3_note">請輸入謄本的x分之x</td>
+            </tr>
+
+            <!-- Row 25: 土地持分坪數 -->
+            <tr class="ex-summary-row">
+              <td class="ex-sum-label">土地持分坪數</td>
+              <td class="ex-sum-val" id="ex_land_total_ping">0.000</td>
+              <td class="ex-sum-unit" colspan="2">坪</td>
+              <td colspan="6" class="ex-empty-merge" style="background:#f8fafc; color:#475569; font-size:0.8rem; padding-left:10px;">
+                地號 1～3 持分面積加總 × 0.3025
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+
+
         <div id="bottomDynamicNotes"></div>
-        <div class="note-card muted-note">
+        <div class="note-card muted-note" style="border:1px solid #e2e8f0; border-left:4px solid #94a3b8; border-radius:8px;">
           ※ 本系統每年皆可使用（目前為 2026 版本），由 JavaScript 精算引擎依據台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動試算土增稅；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
         </div>
       </div>
+
+      </div>
+
     </div>
+  </div>
 
     <footer>
       <img class="footer-logo" src="data:image/png;base64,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" alt="K. Studio Logo" />
       <span>Designed &amp; Maintained by K. Studio</span>
     </footer>
-  </div>
 
   <script>
     if (window.pdfjsLib) {
@@ -684,22 +1126,18 @@
     let currentParsedRaw = null;
 
     // Document type sorting priority:
-    // 1: 建物謄本 -> 2: 土地謄本 -> 3: 建物測量成果平面圖 -> 4: 地籍圖 -> 5: 其他附件
+    // 1: 建物謄本 -> 2: 土地謄本 -> 3: 其他附件
     const DOC_TYPE_META = {
       building_transcript: { rank: 1, label: '① 建物謄本' },
       land_transcript:     { rank: 2, label: '② 土地謄本' },
-      survey_map:          { rank: 3, label: '③ 建物測量成果平面圖' },
-      cadastral_map:       { rank: 4, label: '④ 地籍圖' },
-      other:               { rank: 5, label: '⑤ 補充圖資' }
+      other:               { rank: 3, label: '③ 補充資料' }
     };
 
     function guessDocRankFromFilename(name) {
       const n = String(name || '');
       if (n.includes('建物') || n.includes('建號') || (n.includes('號') && n.includes('樓'))) return 1;
       if (n.includes('土地') || n.includes('地號')) return 2;
-      if (n.includes('測量') || n.includes('成果') || n.includes('平面')) return 3;
-      if (n.includes('地籍')) return 4;
-      return 5;
+      return 3;
     }
 
     // 115年基期（100%）之台灣歷年消費者物價總指數（CPI）精算對照表
@@ -805,19 +1243,42 @@
       const breakdownParts = [];
       const hasDetailedItems = validLayerItems.length > 0;
 
+      const exPubs = Array.isArray(raw.excel_sheet?.public_parts) ? raw.excel_sheet.public_parts : [];
+      let exPubMyM2 = 0;
+      exPubs.forEach(p => {
+        const pm2 = numOrZero(p?.m2);
+        const pden = numOrZero(p?.denominator);
+        const pnum = numOrZero(p?.numerator);
+        if (pm2 > 0) {
+          if (pden > 0 && pnum > 0) {
+            exPubMyM2 += pm2 * (pnum / pden);
+          } else {
+            exPubMyM2 += pm2;
+          }
+        }
+      });
+
       if (hasDetailedItems) {
-        // 明細模式：僅加總 AI 從謄本逐列辨識出的實際明細，不從其他欄位補加任何面積。
-        // 同名、同面積的不同樓層仍保留；但「總面積」已在上方排除。
+        // 明細模式：逐列加總主建物／層次、附屬建物及共有部分（公設）持分面積。
+        let hasPubInItems = false;
         validLayerItems.forEach(it => {
           if (/共有|公設/.test(it.label)) {
-            // 共有部分只能使用已換算為本戶持分的面積。
-            commonComponentM2 += it.m2;
-            breakdownParts.push(`${it.label}${(it.m2 * M2_TO_PING).toFixed(2)}坪`);
+            hasPubInItems = true;
+            const useM2 = (exPubMyM2 > 0 && Math.abs(it.m2 - exPubMyM2) > 0.05) ? exPubMyM2 : it.m2;
+            commonComponentM2 += useM2;
+            breakdownParts.push(`${it.label}${(useM2 * M2_TO_PING).toFixed(2)}坪`);
           } else {
             baseComponentM2 += it.m2;
             breakdownParts.push(`${it.label}${(it.m2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
           }
         });
+        if (!hasPubInItems) {
+          const fallbackPubM2 = exPubMyM2 > 0 ? exPubMyM2 : commonM2;
+          if (fallbackPubM2 > 0) {
+            commonComponentM2 += fallbackPubM2;
+            breakdownParts.push(`共有部分${(fallbackPubM2 * M2_TO_PING).toFixed(2)}坪`);
+          }
+        }
       } else {
         // 無逐項明細時，只能從主建物／層次／建物面積三個互為替代的欄位擇一。
         // 完全不採用 total_area_m2；附屬建物及共有部分只在 AI 確認謄本有明確數值時才納入。
@@ -830,9 +1291,10 @@
           baseComponentM2 += subM2;
           breakdownParts.push(`附屬建物${(subM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
         }
-        if (commonM2 > 0) {
-          commonComponentM2 = commonM2;
-          breakdownParts.push(`共有部分（本戶持分）${(commonM2 * M2_TO_PING).toFixed(2)}坪`);
+        const pubUseM2 = exPubMyM2 > 0 ? exPubMyM2 : commonM2;
+        if (pubUseM2 > 0) {
+          commonComponentM2 = pubUseM2;
+          breakdownParts.push(`共有部分（本戶持分）${(pubUseM2 * M2_TO_PING).toFixed(2)}坪`);
         }
       }
 
@@ -1011,17 +1473,16 @@
           <div class="no-print" style="background:#eff6ff; padding:8px 10px; border-radius:8px; margin-bottom:8px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; border:1px solid #93c5fd;">
             <label for="overrideValInput" style="font-weight:800; color:#0f3d7a; font-size:0.9rem;">套用最新公告現值 (元/㎡)：</label>
             <input type="number" id="overrideValInput" value="${effectiveCurrentUnitVal}" style="width:125px; padding:5px 8px; border:1.5px solid #3b82f6; border-radius:6px; font-size:15px; font-weight:800; color:#07377a;" onchange="recalcWithNewLandVal(this.value)" />
-            <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est3Pct})">+3% (${est3Pct.toLocaleString()})</button>
-            <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est5Pct})">+5% (${est5Pct.toLocaleString()})</button>
-            <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:0.84rem;" onclick="recalcWithNewLandVal(${est6Pct})">+6% (${est6Pct.toLocaleString()})</button>
             <a href="https://www.land.ntpc.gov.tw/cl.aspx?n=10935" target="_blank" rel="noopener noreferrer" style="font-size:0.86rem; color:#0b4a9f; font-weight:800; text-decoration:underline; margin-left:auto;">查新北最新現值 ↗</a>
           </div>
           <ul class="note-bullet-list">
-            <li><strong>持分土地面積：</strong>${landTotalM2} ㎡ × (${shareNum} / ${shareDen}) ＝ <strong>${myLandM2.toFixed(4)} ㎡</strong>（約 ${myLandPing.toFixed(3)} 坪）</li>
-            <li><strong>公告現值總額：</strong>${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(totalCurrentVal).toLocaleString()} 元</strong></li>
-            <li><strong>CPI 調整後前次現值 (b)：</strong>前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× CPI <strong>${cpiPct}%</strong> × ${myLandM2.toFixed(4)} ㎡ ＝ <strong>${Math.round(adjustedPrevValB).toLocaleString()} 元</strong></li>
-            <li><strong>土地漲價總數額 (a)：</strong>${Math.round(totalCurrentVal).toLocaleString()} − ${Math.round(adjustedPrevValB).toLocaleString()} ＝ <strong>${Math.round(incrementA).toLocaleString()} 元</strong>（漲價倍數：<strong>${multiple.toFixed(2)} 倍</strong>）</li>
-            <li><strong>稅率與持有年資評判：</strong>${bracketName}；${reductionLabel}，實際適用一般稅率 <strong>${(effectiveRate * 100).toFixed(1)}%</strong></li>
+            <li>持分土地面積：${landTotalM2} ㎡ × (${shareNum} / ${shareDen}) ＝ ${myLandM2.toFixed(4)} ㎡（約 ${myLandPing.toFixed(3)} 坪）</li>
+            <li>本次公告現值總額：${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${myLandM2.toFixed(4)} ㎡ ＝ ${Math.round(totalCurrentVal).toLocaleString()} 元</li>
+            <li>CPI 調整後前次現值 (b)：前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× CPI ${cpiPct}% × ${myLandM2.toFixed(4)} ㎡ ＝ ${Math.round(adjustedPrevValB).toLocaleString()} 元</li>
+            <li>土地漲價總數額 (a)：${Math.round(totalCurrentVal).toLocaleString()} − ${Math.round(adjustedPrevValB).toLocaleString()} ＝ ${Math.round(incrementA).toLocaleString()} 元（漲價倍數：${multiple.toFixed(2)} 倍）</li>
+            <li>稅率與持有年資評判：${bracketName}；${reductionLabel}，實際適用一般稅率 ${(effectiveRate * 100).toFixed(1)}%</li>
+            <li>自用住宅算式（10%）：漲價總數額 ${Math.round(incrementA).toLocaleString()} 元 × 10% ＝ ${selfUseTax.toLocaleString()} 元</li>
+            <li>一般用地算式（累進）：(${Math.round(incrementA).toLocaleString()} × ${(effectiveRate * 100).toFixed(1)}%) − (${Math.round(adjustedPrevValB).toLocaleString()} × ${deductCoeff.toFixed(2)}) ＝ ${generalTax.toLocaleString()} 元</li>
           </ul>
           <div class="lvit-final-box">
             <div class="lvit-box-header">💰 預估土增稅</div>
@@ -1280,6 +1741,7 @@
       document.getElementById('annotatedPagesContainer').innerHTML = '';
       document.getElementById('bottomDynamicNotes').innerHTML = '';
       document.getElementById('summaryBelowBox').style.display = 'none';
+      resetExactExcel('ex');
     }
 
     function reanalyzeCurrentFiles() {
@@ -1394,13 +1856,13 @@
         loadingText.textContent = '步驟 1/2：正在讀取原圖與 PDF 頁面...';
         renderedPages = await rasterizeAllFiles(selectedFiles);
 
-        loadingText.textContent = '步驟 2/2：正在依序整理（建物→土地→測量圖→地籍圖）並定位螢光標記...';
+        loadingText.textContent = '步驟 2/2：正在依序整理（建物謄本→土地謄本）並定位螢光標記...';
         const imageParts = renderedPages.map((pg) => ([
           { text: `【第 ${pg.origIndex1} 張圖片（檔名：${pg.fileName}，第 ${pg.pageNum} 頁）】` },
           { inlineData: { mimeType: 'image/jpeg', data: pg.base64 } }
         ])).flat();
 
-        const systemPrompt = `你是一位專精台灣不動產投資、地政謄本判讀、建物測量成果圖與地籍圖分析的資深代書。
+        const systemPrompt = `你是一位專精台灣不動產投資、建物與土地電傳／地政謄本判讀的資深代書（僅分析建物與土地謄本，不需分析或提及任何圖面）。
 使用者上傳了 ${renderedPages.length} 張原始文件圖片（第 1 張到第 ${renderedPages.length} 張）。請嚴格遵守以下規則：
 
 【最重要紀年規則：謄本全部都是「民國年」，絕對不是西元年！】
@@ -1413,11 +1875,11 @@ ightarrow$ \`74\`、\`7\`；民國070年12月23日 $
 ightarrow$ \`70\`、\`12\`），系統會以最新民國年自動精算準確屋齡！
 
 【規則一：文件類別分類（page_classifications）】
-為每張圖片指定 \`doc_type\`（系統會自動依 ①建物謄本 → ②土地謄本 → ③建物測量成果平面圖 → ④地籍圖 排列）：
-\`"building_transcript"\`、\`"land_transcript"\`、\`"survey_map"\`、\`"cadastral_map"\`、\`"other"\`。
+為每張圖片指定 \`doc_type\`（系統會自動依 ①建物謄本 → ②土地謄本 排列）：
+\`"building_transcript"\`、\`"land_transcript"\`、\`"other"\`。
 
 【規則二：所有權部「登記原因」判別（acquisition_reason）】
-- 請從**「建物所有權部」或「土地所有權部」**的「登記原因」欄位讀取取得方式（例如：\`買賣\`、\`繼承\`、\`分割繼承\`、\`贈與\`、\`夫妻贈與\`），**不要抓標示部的「地籍圖重測」或「基地號變更」**！
+- 請從**「建物所有權部」或「土地所有權部」**的「登記原因」欄位讀取取得方式（例如：\`買賣\`、\`繼承\`、\`分割繼承\`、\`贈與\`、\`夫妻贈與\`），**不要抓標示部的「重測」或「基地號變更」**！
 - 若為 \`繼承\`、\`分割繼承\` 或 \`贈與\`，系統會自動將他項權利部貸款排除不推估買入總價。
 
 【規則三：每一列換算都要完整標註，絕不漏列（overlays & existing_highlights）】
@@ -1516,12 +1978,27 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       "is_warning": false
     }
   ],
+  "excel_sheet": {
+    "layers": [
+      { "m2": 75.00, "note": "一層" }
+    ],
+    "sub_buildings": [
+      { "m2": 9.94, "note": "陽台" }
+    ],
+    "public_parts": [
+      { "m2": 176.60, "denominator": 10, "numerator": 1, "note": "共有部分建號" }
+    ],
+    "parking": { "m2": 0, "denominator": 0, "numerator": 0, "note": "車位共有部分（若謄本有獨立車位共有部分或可拆算車位持分請填此欄，否則填 0）" },
+    "lands": [
+      { "m2": 187.13, "denominator": 5, "numerator": 1, "note": "地號" }
+    ]
+  },
   "structured_notes": [
     {
-      "heading": "📐 建物與土地坪數換算",
-      "inline_flow": true,
+      "heading": "📋 謄本重點摘要",
+      "inline_flow": false,
       "bullets": [
-        "總面積：75.00 ㎡ ＝ 22.688 坪"
+        "僅列 3～4 點核心重點（每點精簡扼要、20字內、不寫冗長說明、不使用粗體）"
       ]
     }
   ]
@@ -1599,6 +2076,7 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         const calc = runDeterministicCalculator(result);
         await drawAnnotatedPages(result, calc);
         renderBottomNotes(result, calc);
+        populateExcelTableFromResult(result);
 
         if (fb) {
           fb.style.color = '#047857';
@@ -1709,7 +2187,7 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
     }
 
     // Sort pages strictly in user's required order:
-    // 1. 建物謄本 -> 2. 土地謄本 -> 3. 測量成果平面圖 -> 4. 地籍圖
+    // 1. 建物謄本 -> 2. 土地謄本
     function getSortedPagesWithTypes(result) {
       const classList = Array.isArray(result.page_classifications) ? result.page_classifications : [];
       const typeByOrigIndex = {};
@@ -1723,7 +2201,7 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         let docType = typeByOrigIndex[pg.origIndex1];
         if (!docType || !DOC_TYPE_META[docType]) {
           const r = guessDocRankFromFilename(pg.fileName);
-          docType = r === 1 ? 'building_transcript' : r === 2 ? 'land_transcript' : r === 3 ? 'survey_map' : r === 4 ? 'cadastral_map' : 'other';
+          docType = r === 1 ? 'building_transcript' : r === 2 ? 'land_transcript' : 'other';
         }
         const meta = DOC_TYPE_META[docType] || DOC_TYPE_META.other;
         return {
@@ -2126,12 +2604,12 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
 
       // 4. Structured Supplementary Notes:
       //    - Simple conversions (坪數換算 / 建物屋齡 / 地價單價) use compact inline flow (`white-space: nowrap` per item so phrases never wrap awkwardly mid-sentence!)
-      //    - Detailed survey/cadastral map analysis & risk checks use clean bullet lists
+      //    - Detailed transcript analysis & risk checks use clean bullet lists
       const structNotes = Array.isArray(result.structured_notes) ? result.structured_notes : [];
       structNotes.forEach(sec => {
         if (!sec || (!sec.heading && (!sec.bullets || sec.bullets.length === 0))) return;
         const rawHeading = String(sec.heading || '');
-        if (rawHeading.includes('財務') || rawHeading.includes('貸款')) return;
+        if (rawHeading.includes('財務') || rawHeading.includes('貸款') || rawHeading.includes('坪數換算')) return;
         const card = document.createElement('div');
         card.className = 'note-card';
         let inner = '';
@@ -2153,8 +2631,8 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
             inner += '</div>';
           } else {
             inner += '<ul class="note-bullet-list">';
-            cleanBullets.forEach(b => {
-              if (b) inner += `<li>${escapeHtml(b)}</li>`;
+            cleanBullets.slice(0, 4).forEach(b => {
+              if (b) inner += `<li>${escapeHtml(String(b).replace(/\*\*/g, ''))}</li>`;
             });
             inner += '</ul>';
           }
@@ -2202,6 +2680,169 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         document.getElementById('sumRiskSub').textContent = s.riskSub;
         sumBox.style.display = 'block';
       }
+    }
+
+
+    function getExNum(id) {
+      const n = parseFloat(document.getElementById(id)?.value);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function calcShareCell(prefix, rowKey) {
+      const m2 = getExNum(`${prefix}_${rowKey}_m2`);
+      const den = getExNum(`${prefix}_${rowKey}_den`);
+      const num = getExNum(`${prefix}_${rowKey}_num`);
+      const ratio = (m2 > 0 && den > 0 && num > 0) ? (num / den) : 0;
+      const myM2 = m2 * ratio;
+      const ping = myM2 * 0.3025;
+      const pctEl = document.getElementById(`${prefix}_${rowKey}_pct`);
+      const pingEl = document.getElementById(`${prefix}_${rowKey}_ping`);
+      if (pctEl) pctEl.textContent = (ratio * 100).toFixed(2) + '%';
+      if (pingEl) pingEl.textContent = ping.toFixed(3);
+      return { myM2, ping };
+    }
+
+    function recalcExactExcel(prefix = 'ex') {
+      const M2P = 0.3025;
+      const l1 = getExNum(`${prefix}_layer1_m2`);
+      const l2 = getExNum(`${prefix}_layer2_m2`);
+      const s1 = getExNum(`${prefix}_sub1_m2`);
+      const s2 = getExNum(`${prefix}_sub2_m2`);
+      const s3 = getExNum(`${prefix}_sub3_m2`);
+
+      document.getElementById(`${prefix}_layer1_ping`).textContent = (l1 * M2P).toFixed(3);
+      document.getElementById(`${prefix}_layer2_ping`).textContent = (l2 * M2P).toFixed(3);
+      document.getElementById(`${prefix}_sub1_ping`).textContent = (s1 * M2P).toFixed(3);
+      document.getElementById(`${prefix}_sub2_ping`).textContent = (s2 * M2P).toFixed(3);
+      document.getElementById(`${prefix}_sub3_ping`).textContent = (s3 * M2P).toFixed(3);
+
+      const privM2 = l1 + l2 + s1 + s2 + s3;
+
+      const p1 = calcShareCell(prefix, 'pub1');
+      const p2 = calcShareCell(prefix, 'pub2');
+      const p3 = calcShareCell(prefix, 'pub3');
+      const p4 = calcShareCell(prefix, 'pub4');
+      const c1 = calcShareCell(prefix, 'car1');
+
+      const pubM2 = p1.myM2 + p2.myM2 + p3.myM2 + p4.myM2;
+      const noCarM2 = privM2 + pubM2;
+      const withCarM2 = noCarM2 + c1.myM2;
+
+      const withCarPing = withCarM2 * M2P;
+      const noCarPing = noCarM2 * M2P;
+      const carPing = c1.ping;
+      const pubRatio = noCarM2 > 0 ? ((pubM2 / noCarM2) * 100) : 0;
+
+      const d1 = calcShareCell(prefix, 'land1');
+      const d2 = calcShareCell(prefix, 'land2');
+      const d3 = calcShareCell(prefix, 'land3');
+      const landPing = d1.ping + d2.ping + d3.ping;
+
+      document.getElementById(`${prefix}_total_with_car`).textContent = withCarPing.toFixed(3);
+      document.getElementById(`${prefix}_total_no_car`).textContent = noCarPing.toFixed(3);
+      document.getElementById(`${prefix}_car_ping`).textContent = carPing.toFixed(3);
+      document.getElementById(`${prefix}_pub_ratio`).textContent = pubRatio.toFixed(2) + '%';
+      document.getElementById(`${prefix}_land_total_ping`).textContent = landPing.toFixed(3);
+    }
+
+    function resetExactExcel(prefix = 'ex') {
+      const keys = [
+        'layer1_m2','layer2_m2','sub1_m2','sub2_m2','sub3_m2',
+        'pub1_m2','pub1_den','pub1_num','pub2_m2','pub2_den','pub2_num',
+        'pub3_m2','pub3_den','pub3_num','pub4_m2','pub4_den','pub4_num',
+        'car1_m2','car1_den','car1_num',
+        'land1_m2','land1_den','land1_num','land2_m2','land2_den','land2_num','land3_m2','land3_den','land3_num'
+      ];
+      keys.forEach(k => {
+        const el = document.getElementById(`${prefix}_${k}`);
+        if (el) el.value = 0;
+      });
+      recalcExactExcel(prefix);
+    }
+
+    function loadSampleExactExcel(prefix = 'ex') {
+      document.getElementById(`${prefix}_layer1_m2`).value = 59;
+      document.getElementById(`${prefix}_layer2_m2`).value = 12;
+      document.getElementById(`${prefix}_sub1_m2`).value = 0;
+      document.getElementById(`${prefix}_sub2_m2`).value = 0;
+      document.getElementById(`${prefix}_sub3_m2`).value = 0;
+      document.getElementById(`${prefix}_pub1_m2`).value = 0;
+      document.getElementById(`${prefix}_pub1_den`).value = 0;
+      document.getElementById(`${prefix}_pub1_num`).value = 0;
+      document.getElementById(`${prefix}_land1_m2`).value = 90;
+      document.getElementById(`${prefix}_land1_den`).value = 5;
+      document.getElementById(`${prefix}_land1_num`).value = 1;
+      recalcExactExcel(prefix);
+    }
+
+    function openManualExcelTable() {
+      const rep = document.getElementById('reportArea');
+      if (rep) rep.style.display = 'block';
+      document.getElementById('exportJpgBtn').style.display = 'inline-flex';
+      recalcExactExcel('ex');
+      document.getElementById('excelAreaSection')?.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function populateExcelTableFromResult(result) {
+      resetExactExcel('ex');
+      const ex = result.excel_sheet || {};
+      const num = result.numeric || {};
+
+      const layers = Array.isArray(ex.layers) && ex.layers.length > 0 ? ex.layers : [];
+      if (layers.length > 0) {
+        if (layers[0]) { document.getElementById('ex_layer1_m2').value = layers[0].m2 || 0; if (layers[0].note) document.getElementById('ex_layer1_note').textContent = layers[0].note; }
+        if (layers[1]) { document.getElementById('ex_layer2_m2').value = layers[1].m2 || 0; if (layers[1].note) document.getElementById('ex_layer2_note').textContent = layers[1].note; }
+      } else {
+        const baseM2 = Number(num.layer_area_m2) || Number(num.main_area_m2) || Number(num.building_area_m2) || 0;
+        document.getElementById('ex_layer1_m2').value = baseM2;
+      }
+
+      const subs = Array.isArray(ex.sub_buildings) && ex.sub_buildings.length > 0 ? ex.sub_buildings : [];
+      if (subs.length > 0) {
+        subs.slice(0, 3).forEach((s, idx) => {
+          document.getElementById(`ex_sub${idx+1}_m2`).value = s.m2 || 0;
+          if (s.note) document.getElementById(`ex_sub${idx+1}_note`).textContent = s.note;
+        });
+      } else if (Number(num.sub_area_m2) > 0) {
+        document.getElementById('ex_sub1_m2').value = Number(num.sub_area_m2);
+      }
+
+      const pubs = Array.isArray(ex.public_parts) && ex.public_parts.length > 0 ? ex.public_parts : [];
+      if (pubs.length > 0) {
+        pubs.slice(0, 4).forEach((p, idx) => {
+          document.getElementById(`ex_pub${idx+1}_m2`).value = p.m2 || 0;
+          document.getElementById(`ex_pub${idx+1}_den`).value = p.denominator || 0;
+          document.getElementById(`ex_pub${idx+1}_num`).value = p.numerator || 0;
+          if (p.note) document.getElementById(`ex_pub${idx+1}_note`).textContent = p.note;
+        });
+      } else if (Number(num.common_area_m2) > 0) {
+        document.getElementById('ex_pub1_m2').value = Number(num.common_area_m2);
+        document.getElementById('ex_pub1_den').value = 1;
+        document.getElementById('ex_pub1_num').value = 1;
+      }
+
+      if (ex.parking && Number(ex.parking.m2) > 0) {
+        document.getElementById('ex_car1_m2').value = ex.parking.m2 || 0;
+        document.getElementById('ex_car1_den').value = ex.parking.denominator || 0;
+        document.getElementById('ex_car1_num').value = ex.parking.numerator || 0;
+        if (ex.parking.note) document.getElementById('ex_car1_note').textContent = ex.parking.note;
+      }
+
+      const lands = Array.isArray(ex.lands) && ex.lands.length > 0 ? ex.lands : [];
+      if (lands.length > 0) {
+        lands.slice(0, 3).forEach((l, idx) => {
+          document.getElementById(`ex_land${idx+1}_m2`).value = l.m2 || 0;
+          document.getElementById(`ex_land${idx+1}_den`).value = l.denominator || 0;
+          document.getElementById(`ex_land${idx+1}_num`).value = l.numerator || 0;
+          if (l.note) document.getElementById(`ex_land${idx+1}_note`).textContent = l.note;
+        });
+      } else if (Number(num.land_total_m2) > 0) {
+        document.getElementById('ex_land1_m2').value = Number(num.land_total_m2);
+        document.getElementById('ex_land1_den').value = Number(num.land_share_denominator) || 1;
+        document.getElementById('ex_land1_num').value = Number(num.land_share_numerator) || 1;
+      }
+
+      recalcExactExcel('ex');
     }
 
     async function exportJPG() {

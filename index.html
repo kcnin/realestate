@@ -452,13 +452,34 @@
     .note-bullet-list li:last-child {
       margin-bottom: 0;
     }
+
+    /* Manual editable input box (Yellow bg + Red bold text) */
+    .manual-adjust-input {
+      width: 132px;
+      padding: 5px 9px;
+      border: 1.5px solid #eab308;
+      border-radius: 6px;
+      background: #fef9c3;
+      color: #c00000;
+      font-size: 15px;
+      font-weight: 800;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .manual-adjust-input:focus {
+      outline: none;
+      border-color: #c00000;
+      background: #fef08a;
+    }
+
+    /* LVIT result box uses soft light-blue (not yellow) so yellow is strictly for editable inputs */
     .lvit-final-box {
       display: block;
       max-width: 780px;
       margin-top: 6px;
-      padding: 7px 10px;
-      background: #fef08a;
-      border: 1.5px solid #eab308;
+      padding: 8px 11px;
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
       border-radius: 8px;
       color: #07377a;
       font-size: 0.95rem;
@@ -468,10 +489,10 @@
     .lvit-box-header {
       font-size: 0.96rem;
       font-weight: 900;
-      color: #07377a;
+      color: #0f3d7a;
       margin-bottom: 6px;
       padding-bottom: 4px;
-      border-bottom: 1px dashed rgba(180, 83, 9, 0.35);
+      border-bottom: 1px dashed rgba(37, 99, 235, 0.35);
     }
     .lvit-two-cols {
       display: grid;
@@ -482,10 +503,11 @@
       .lvit-two-cols { grid-template-columns: 1fr; gap: 6px; }
     }
     .lvit-col-item {
-      background: rgba(255, 255, 255, 0.55);
-      padding: 5px 10px;
+      background: #dbeafe;
+      padding: 6px 10px;
       border-radius: 6px;
-      border: 1px solid rgba(202, 138, 4, 0.35);
+      border: 1px solid #93c5fd;
+      color: #07377a;
     }
     .inline-flow-list {
       display: flex;
@@ -834,7 +856,7 @@
       <div class="bottom-notes-box" id="bottomNotesBox">
         <div class="bottom-notes-title">📌 綜合備註</div>
 
-        <!-- 4 Summary Cards at the very top of bottom notes (no "綜合總初估與風險判斷" title text) -->
+        <!-- 4 Summary Cards at the very top of bottom notes -->
         <div id="summaryBelowBox" style="display:none; margin-bottom:8px;">
           <div class="kpi-grid-compact">
             <div class="kpi-card-compact">
@@ -1102,8 +1124,6 @@
         </table>
       </div>
 
-
-
         <div id="bottomDynamicNotes"></div>
         <div class="note-card muted-note" style="border:1px solid #e2e8f0; border-left:4px solid #94a3b8; border-radius:8px;">
           ※ 本系統每年皆可使用（目前為 2026 版本），由 JavaScript 精算引擎依據台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動試算土增稅；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
@@ -1126,11 +1146,9 @@
     }
 
     let selectedFiles = [];
-    let renderedPages = []; // { origOrder, fileName, pageNum, totalPages, baseDataUrl, base64, width, height }
+    let renderedPages = [];
     let currentParsedRaw = null;
 
-    // Document type sorting priority:
-    // 1: 建物謄本 -> 2: 土地謄本 -> 3: 其他附件
     const DOC_TYPE_META = {
       building_transcript: { rank: 1, label: '① 建物謄本' },
       land_transcript:     { rank: 2, label: '② 土地謄本' },
@@ -1144,7 +1162,6 @@
       return 3;
     }
 
-    // 115年基期（100%）之台灣歷年消費者物價總指數（CPI）精算對照表
     const CPI_BY_YEAR = {
       48: 1020.0, 49: 860.0, 50: 830.0, 51: 810.0, 52: 795.0, 53: 795.0, 54: 796.0,
       55: 775.0, 56: 750.0, 57: 695.0, 58: 660.0, 59: 635.0, 60: 625.0, 61: 605.0,
@@ -1162,8 +1179,7 @@
       "74-9": 195.1, "074-09": 195.1,
       "84-9": 145.6, "084-09": 145.6,
       "112-1": 107.3, "112-01": 107.3,
-      "112-10": 105.1,
-      
+      "112-10": 105.1
     };
 
     function lookupCPI(rocYear, rocMonth) {
@@ -1196,78 +1212,73 @@
       return { val: projectedVal, pct: Number(pctChange) };
     }
 
-    function runDeterministicCalculator(raw, overrideCurrentValPerM2 = null) {
-      currentParsedRaw = raw;
+    function parseCleanNumber(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      const cleaned = String(val ?? '').replace(/[,，\s平方公尺元/]/g, '').match(/-?\d+(?:\.\d+)?/);
+      return cleaned ? parseFloat(cleaned[0]) : 0;
+    }
+
+    // Stabilized building & land area resolver: prioritizes explicit non-total area components,
+    // deduplicates equivalent aliases, and avoids misclassifying building totals as land or vice versa.
+    function computeStabilizedAreas(raw) {
       const num = raw.numeric || {};
-      const nowDate = new Date();
-      const currentRocYear = Math.max(115, nowDate.getFullYear() - 1911);
-      const currentRocMonth = nowDate.getMonth() + 1;
-
-      // 0. 建物屋齡精算（依系統當下民國年月扣減建築完成民國年月）
-      const bYear = Number(num.building_complete_roc_year) || 0;
-      const bMonth = Number(num.building_complete_roc_month) || 6;
-      let exactBuildingAgeStr = '';
-      if (bYear > 0 && bYear <= currentRocYear) {
-        const ageVal = Math.max(0, (currentRocYear - bYear) + ((currentRocMonth - bMonth) / 12));
-        exactBuildingAgeStr = `${ageVal.toFixed(1)} 年`;
-      }
-
-      // 1. 建物總坪數：只計入謄本中可確認的「可加總明細」，絕不使用總面積欄位。
-      // 主建物／層次／建物面積通常是同一面積的不同標示，不能互相相加；
-      // 若 AI 已提供逐項明細，只加總明細本身，不再用 sub_area_m2/common_area_m2 補值，
-      // 避免謄本未記載附屬建物時，模型誤填的數字被偷偷加進總坪數。
+      const ex = raw.excel_sheet || {};
       const M2_TO_PING = 0.3025;
-      const numOrZero = v => {
-        const n = Number(v);
+      const pos = v => {
+        const n = parseCleanNumber(v);
         return Number.isFinite(n) && n > 0 ? n : 0;
       };
-      const mainM2 = numOrZero(num.main_area_m2);
-      const layerM2 = numOrZero(num.layer_area_m2);
-      const buildingM2 = numOrZero(num.building_area_m2);
-      // total_area_m2 僅供辨識/標註用途，不參與總坪數計算。
-      const subM2 = numOrZero(num.sub_area_m2);
-      const commonM2 = numOrZero(num.common_area_m2);
 
-      const bShareNum = numOrZero(num.building_share_numerator);
-      const bShareDen = numOrZero(num.building_share_denominator) || 1;
+      const bShareNum = pos(num.building_share_numerator);
+      const bShareDen = pos(num.building_share_denominator) || 1;
       const bShareRatio = (bShareNum > 0 && bShareDen > 0 && bShareNum <= bShareDen)
         ? (bShareNum / bShareDen) : 1;
 
-      const rawLayerItems = Array.isArray(num.layer_items_m2) ? num.layer_items_m2 : [];
-      const validLayerItems = rawLayerItems.filter(item => {
-        if (!item) return false;
-        const label = String(item.label || '').trim();
-        const m2 = Number(item.m2);
-        return Number.isFinite(m2) && m2 > 0 &&
-          !/總面積|總計面積|總計|合計面積|建物總坪數/.test(label);
-      }).map(item => ({ label: String(item.label || '建物面積').trim(), m2: Number(item.m2) }));
+      const rawItems = Array.isArray(num.layer_items_m2) ? num.layer_items_m2 : [];
+      const cleanedItems = rawItems
+        .filter(item => {
+          if (!item) return false;
+          const label = String(item.label || '').trim();
+          const m2 = pos(item.m2);
+          return m2 > 0 && !/總面積|總計面積|總計|合計面積|建物總坪數|土地面積|地號/.test(label);
+        })
+        .map(item => ({ label: String(item.label || '建物面積').trim(), m2: pos(item.m2) }));
+
+      const exLayers = Array.isArray(ex.layers) ? ex.layers : [];
+      const exSubs = Array.isArray(ex.sub_buildings) ? ex.sub_buildings : [];
+      const exPubs = Array.isArray(ex.public_parts) ? ex.public_parts : [];
+
+      let exLayerM2 = 0;
+      exLayers.forEach(l => { exLayerM2 += pos(l?.m2); });
+
+      let exSubM2 = 0;
+      exSubs.forEach(s => { exSubM2 += pos(s?.m2); });
+
+      let exPubMyM2 = 0;
+      exPubs.forEach(p => {
+        const pm2 = pos(p?.m2);
+        const pden = pos(p?.denominator);
+        const pnum = pos(p?.numerator);
+        if (pm2 > 0) {
+          exPubMyM2 += (pden > 0 && pnum > 0) ? (pm2 * (pnum / pnum === 0 ? 1 : pnum / pden)) : pm2;
+        }
+      });
+
+      const mainM2 = pos(num.main_area_m2);
+      const layerM2 = pos(num.layer_area_m2);
+      const buildingM2 = pos(num.building_area_m2);
+      const subM2 = pos(num.sub_area_m2);
+      const commonM2 = pos(num.common_area_m2);
 
       let baseComponentM2 = 0;
       let commonComponentM2 = 0;
       const breakdownParts = [];
-      const hasDetailedItems = validLayerItems.length > 0;
 
-      const exPubs = Array.isArray(raw.excel_sheet?.public_parts) ? raw.excel_sheet.public_parts : [];
-      let exPubMyM2 = 0;
-      exPubs.forEach(p => {
-        const pm2 = numOrZero(p?.m2);
-        const pden = numOrZero(p?.denominator);
-        const pnum = numOrZero(p?.numerator);
-        if (pm2 > 0) {
-          if (pden > 0 && pnum > 0) {
-            exPubMyM2 += pm2 * (pnum / pden);
-          } else {
-            exPubMyM2 += pm2;
-          }
-        }
-      });
-
-      if (hasDetailedItems) {
-        // 明細模式：逐列加總主建物／層次、附屬建物及共有部分（公設）持分面積。
-        let hasPubInItems = false;
-        validLayerItems.forEach(it => {
+      if (cleanedItems.length > 0) {
+        let hasPub = false;
+        cleanedItems.forEach(it => {
           if (/共有|公設/.test(it.label)) {
-            hasPubInItems = true;
+            hasPub = true;
             const useM2 = (exPubMyM2 > 0 && Math.abs(it.m2 - exPubMyM2) > 0.05) ? exPubMyM2 : it.m2;
             commonComponentM2 += useM2;
             breakdownParts.push(`${it.label}${(useM2 * M2_TO_PING).toFixed(2)}坪`);
@@ -1276,43 +1287,110 @@
             breakdownParts.push(`${it.label}${(it.m2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
           }
         });
-        if (!hasPubInItems) {
-          const fallbackPubM2 = exPubMyM2 > 0 ? exPubMyM2 : commonM2;
-          if (fallbackPubM2 > 0) {
-            commonComponentM2 += fallbackPubM2;
-            breakdownParts.push(`共有部分${(fallbackPubM2 * M2_TO_PING).toFixed(2)}坪`);
+        if (!hasPub) {
+          const pubFallback = exPubMyM2 > 0 ? exPubMyM2 : commonM2;
+          if (pubFallback > 0) {
+            commonComponentM2 += pubFallback;
+            breakdownParts.push(`共有部分${(pubFallback * M2_TO_PING).toFixed(2)}坪`);
           }
         }
       } else {
-        // 無逐項明細時，只能從主建物／層次／建物面積三個互為替代的欄位擇一。
-        // 完全不採用 total_area_m2；附屬建物及共有部分只在 AI 確認謄本有明確數值時才納入。
-        const baseFloorM2 = layerM2 || mainM2 || buildingM2;
-        if (baseFloorM2 > 0) {
-          baseComponentM2 = baseFloorM2;
-          breakdownParts.push(`層次／主建物面積${(baseFloorM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        const primaryFloorM2 = exLayerM2 || layerM2 || mainM2 || buildingM2;
+        const effectiveSubM2 = exSubM2 || subM2;
+        const effectivePubM2 = exPubMyM2 || commonM2;
+        if (primaryFloorM2 > 0) {
+          baseComponentM2 += primaryFloorM2;
+          breakdownParts.push(`層次／主建物${(primaryFloorM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
         }
-        if (subM2 > 0) {
-          baseComponentM2 += subM2;
-          breakdownParts.push(`附屬建物${(subM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
+        if (effectiveSubM2 > 0 && Math.abs(effectiveSubM2 - primaryFloorM2) > 0.01) {
+          baseComponentM2 += effectiveSubM2;
+          breakdownParts.push(`附屬建物${(effectiveSubM2 * bShareRatio * M2_TO_PING).toFixed(2)}坪`);
         }
-        const pubUseM2 = exPubMyM2 > 0 ? exPubMyM2 : commonM2;
-        if (pubUseM2 > 0) {
-          commonComponentM2 = pubUseM2;
-          breakdownParts.push(`共有部分（本戶持分）${(pubUseM2 * M2_TO_PING).toFixed(2)}坪`);
+        if (effectivePubM2 > 0) {
+          commonComponentM2 += effectivePubM2;
+          breakdownParts.push(`共有部分${(effectivePubM2 * M2_TO_PING).toFixed(2)}坪`);
         }
       }
 
-      const effectiveTotalM2 = (baseComponentM2 * bShareRatio) + commonComponentM2;
-      const mainPing = mainM2 * M2_TO_PING;
-      const layerPing = layerM2 * M2_TO_PING;
-      const buildingPing = buildingM2 * M2_TO_PING;
-      const subPing = subM2 * M2_TO_PING;
+      const effectiveBuildingM2 = (baseComponentM2 * bShareRatio) + commonComponentM2;
+      const totalPing = effectiveBuildingM2 * M2_TO_PING;
+      const subPing = (exSubM2 || subM2) * M2_TO_PING;
       const commonPing = commonComponentM2 * M2_TO_PING;
-      const totalPing = effectiveTotalM2 * M2_TO_PING;
+      const mainPing = (exLayerM2 || layerM2 || mainM2 || buildingM2) * M2_TO_PING;
       const rawPublicRatio = totalPing > 0 ? ((commonPing / totalPing) * 100) : 0;
       const publicRatio = (rawPublicRatio > 0 && rawPublicRatio <= 100) ? rawPublicRatio : 0;
 
-      // 2. 推算取得成本（僅採計銀行、農會、信用合作社，適用於近 20 年內買賣登記之物件；繼承與贈與不適用）
+      // Land area reconciliation across excel_sheet.lands and numeric.land_total_m2
+      const exLands = Array.isArray(ex.lands) ? ex.lands : [];
+      let landTotalM2 = 0;
+      let landMyM2 = 0;
+      if (exLands.length > 0) {
+        exLands.forEach(l => {
+          const lm2 = pos(l?.m2);
+          const lden = pos(l?.denominator);
+          const lnum = pos(l?.numerator);
+          if (lm2 > 0) {
+            landTotalM2 += lm2;
+            const ratio = (lden > 0 && lnum > 0 && lnum <= lden) ? (lnum / lden) : 1;
+            landMyM2 += lm2 * ratio;
+          }
+        });
+      }
+      const numLandM2 = pos(num.land_total_m2);
+      const numShareNum = pos(num.land_share_numerator);
+      const numShareDen = pos(num.land_share_denominator) || 1;
+      if (landTotalM2 <= 0 && numLandM2 > 0) {
+        landTotalM2 = numLandM2;
+        const ratio = (numShareNum > 0 && numShareDen > 0 && numShareNum <= numShareDen) ? (numShareNum / numShareDen) : 1;
+        landMyM2 = numLandM2 * ratio;
+      }
+
+      const effectiveShareNum = numShareNum || pos(exLands[0]?.numerator) || 1;
+      const effectiveShareDen = numShareDen || pos(exLands[0]?.denominator) || 1;
+
+      return {
+        totalPing,
+        mainPing,
+        subPing,
+        commonPing,
+        publicRatio,
+        bShareNum,
+        bShareDen,
+        bShareRatio,
+        breakdownParts,
+        landTotalM2,
+        landMyM2,
+        landMyPing: landMyM2 * M2_TO_PING,
+        effectiveShareNum,
+        effectiveShareDen
+      };
+    }
+
+    function runDeterministicCalculator(raw, overrideCurrentValPerM2 = null) {
+      currentParsedRaw = raw;
+      const num = raw.numeric || {};
+      const nowDate = new Date();
+      const currentRocYear = Math.max(115, nowDate.getFullYear() - 1911);
+      const currentRocMonth = nowDate.getMonth() + 1;
+
+      // 0. 建物屋齡精算
+      const bYear = Number(num.building_complete_roc_year) || 0;
+      const bMonth = Number(num.building_complete_roc_month) || 6;
+      let exactBuildingAgeStr = '';
+      if (bYear > 0 && bYear <= currentRocYear) {
+        const ageVal = Math.max(0, (currentRocYear - bYear) + ((currentRocMonth - bMonth) / 12));
+        exactBuildingAgeStr = `${ageVal.toFixed(1)} 年`;
+      }
+
+      // 1. 建物與土地面積精算
+      const areas = computeStabilizedAreas(raw);
+      const {
+        totalPing, mainPing, subPing, commonPing, publicRatio,
+        bShareNum, bShareDen, bShareRatio, breakdownParts,
+        landTotalM2, landMyM2, landMyPing, effectiveShareNum, effectiveShareDen
+      } = areas;
+
+      // 2. 推算取得成本
       const bankMaxLoan = Number(num.bank_first_mortgage_ntd) || 0;
       const bankName = num.bank_institution_name || '金融機構';
       const hasPrivateLoan = Boolean(num.has_private_mortgage);
@@ -1350,7 +1428,7 @@
           <ul class="note-bullet-list">
             <li><strong>採計機構與設定金額：</strong>【${bankName}】最高限額抵押權設定 <strong>${settingWan.toLocaleString()} 萬元</strong>${acqYear > 0 ? `（民國 ${acqYear} 年${acqReason || '買賣'}取得，依系統年度比對距今約 ${yearsSinceAcq} 年，符合近 20 年內買賣條件）` : ''}</li>
             <li><strong>推估銀行實際借出金額：</strong>設定 ${settingWan.toLocaleString()} 萬 ÷ 1.2 ＝ <strong>${exactLoanStr} 萬元</strong>（約 ${shortLoanInt} 萬元）</li>
-            <li><strong>推估屋主取得成本：</strong>貸七成（${exactLoanStr} 萬 ÷ 0.7）≒ <strong>${price70Wan.toLocaleString()} 萬元</strong> ｜ 貸八成（${exactLoanStr} 萬 ÷ 0.8）≒ <strong>${price80Wan.toLocaleString()} 萬元</strong> ｜ <span style="background:#fef08a; color:#07377a; padding:1px 7px; border-radius:4px; font-weight:900;">預估總價 ${price70Wan.toLocaleString()} 萬 ～ ${price80Wan.toLocaleString()} 萬</span></li>
+            <li><strong>推估屋主取得成本：</strong>貸七成（${exactLoanStr} 萬 ÷ 0.7）≒ <strong>${price70Wan.toLocaleString()} 萬元</strong> ｜ 貸八成（${exactLoanStr} 萬 ÷ 0.8）≒ <strong>${price80Wan.toLocaleString()} 萬元</strong> ｜ <span style="background:#eff6ff; border:1px solid #93c5fd; color:#07377a; padding:1px 7px; border-radius:4px; font-weight:900;">預估總價 ${price70Wan.toLocaleString()} 萬 ～ ${price80Wan.toLocaleString()} 萬</span></li>
             <li style="color:#475569; font-weight:500;"><strong>推算邏輯與適用提醒：</strong>「設定金額 ÷ 1.2 = 銀行借出金額 , ÷ 0.7（或 0.8）是推算屋主可能購買成本」之取得成本推估適用於近 20 年內買賣登記之物件（系統自動逐年比對）；繼承、贈與或超過 20 年取得均不適用買價回推。</li>
           </ul>
         `;
@@ -1377,12 +1455,9 @@
       }
 
       // 3. 土地增值稅精算 ＋ 舊版謄本自動防呆偵測
-      const landTotalM2 = Number(num.land_total_m2) || 0;
-      const shareNum = Number(num.land_share_numerator) || 0;
-      const shareDen = Number(num.land_share_denominator) || 1;
-      const transcriptUnitVal = Number(num.land_current_value_per_m2) || 0;
+      const transcriptUnitVal = parseCleanNumber(num.land_current_value_per_m2);
       const transcriptValYear = Number(num.land_current_roc_year) || Number(num.query_roc_year) || currentRocYear;
-      const prevUnitVal = Number(num.land_prev_value_per_m2) || 0;
+      const prevUnitVal = parseCleanNumber(num.land_prev_value_per_m2);
       const prevYear = Number(num.land_prev_roc_year) || 0;
       const prevMonth = Number(num.land_prev_roc_month) || 1;
 
@@ -1408,13 +1483,11 @@
       let lvitOverlayShort = '';
       let foolproofLandNote = '';
 
-      if (currentRocYear <= 115 && landTotalM2 > 0 && shareNum > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
-        const myLandM2 = landTotalM2 * (shareNum / shareDen);
-        const myLandPing = myLandM2 * M2_TO_PING;
+      if (currentRocYear <= 115 && landTotalM2 > 0 && landMyM2 > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
         const cpiPct = lookupCPI(prevYear, prevMonth);
 
-        const totalCurrentVal = effectiveCurrentUnitVal * myLandM2;
-        const adjustedPrevValB = prevUnitVal * (cpiPct / 100) * myLandM2;
+        const totalCurrentVal = effectiveCurrentUnitVal * landMyM2;
+        const adjustedPrevValB = prevUnitVal * (cpiPct / 100) * landMyM2;
         const incrementA = Math.max(0, totalCurrentVal - adjustedPrevValB);
 
         const selfUseTax = Math.round(incrementA * 0.10);
@@ -1459,30 +1532,27 @@
         lvitOverlayShort = `預估土增稅：自用 ${selfWan}萬 ／ 一般 ${genWan}萬`;
 
         if (valSourceMode === 'auto_projected') {
-          foolproofLandNote = `⚠ 舊版謄本現值提醒：原謄本記載為民國 ${transcriptValYear} 年舊公告現值（${transcriptUnitVal.toLocaleString()} 元/㎡），系統已自動依歷年現值調幅推估民國 ${currentRocYear} 年新現值約 ${effectiveCurrentUnitVal.toLocaleString()} 元/㎡（+${autoProjection.pct}%）並套用計算；若已查詢該地號最新精確現值，可於上方直接修改覆蓋。`;
+          foolproofLandNote = `⚠ 舊版謄本現值提醒：原謄本記載為民國 ${transcriptValYear} 年舊公告現值（${transcriptUnitVal.toLocaleString()} 元/㎡），系統已自動依歷年現值調幅推估民國 ${currentRocYear} 年新現值約 ${effectiveCurrentUnitVal.toLocaleString()} 元/㎡（+${autoProjection.pct}%）並套用計算；若已查詢該地號最新精確現值，可於上方黃底紅字框直接修改覆蓋。`;
         } else if (valSourceMode === 'manual_override') {
-          foolproofLandNote = `✓ 舊版謄本現值已手動更新：原謄本為民國 ${transcriptValYear} 年舊現值（${transcriptUnitVal.toLocaleString()} 元/㎡），目前已改採輸入之新現值（${effectiveCurrentUnitVal.toLocaleString()} 元/㎡）精算。`;
+          foolproofLandNote = `✓ 舊版謄本現值已手動更新：原謄本為民國 ${transcriptValYear} 年舊現值（${transcriptUnitVal.toLocaleString()} 元/㎡），目前已改採黃底紅字輸入之新現值（${effectiveCurrentUnitVal.toLocaleString()} 元/㎡）精算。`;
         }
 
-        const est3Pct = Math.round(transcriptUnitVal * 1.03);
-        const est5Pct = Math.round(transcriptUnitVal * 1.05);
-        const est6Pct = Math.round(transcriptUnitVal * 1.06);
-
         const bottomOldNoteHtml = foolproofLandNote
-          ? `<div style="margin-top:8px; padding:7px 10px; background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; color:#92400e; font-size:0.88rem; font-weight:700;">${foolproofLandNote}</div>`
+          ? `<div style="margin-top:8px; padding:7px 10px; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px; color:#0f3d7a; font-size:0.88rem; font-weight:700;">${foolproofLandNote}</div>`
           : '';
 
         lvitHtml = `
           <div class="note-card-heading">📊 土地增值稅精算明細</div>
           <div class="no-print" style="background:#eff6ff; padding:8px 10px; border-radius:8px; margin-bottom:8px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; border:1px solid #93c5fd;">
             <label for="overrideValInput" style="font-weight:800; color:#0f3d7a; font-size:0.9rem;">套用最新公告現值 (元/㎡)：</label>
-            <input type="number" id="overrideValInput" value="${effectiveCurrentUnitVal}" style="width:125px; padding:5px 8px; border:1.5px solid #3b82f6; border-radius:6px; font-size:15px; font-weight:800; color:#07377a;" onchange="recalcWithNewLandVal(this.value)" />
+            <input type="number" id="overrideValInput" class="manual-adjust-input" value="${effectiveCurrentUnitVal}" title="黃底紅字欄位可直接手動修改調整試算" onchange="recalcWithNewLandVal(this.value)" />
+            <span style="font-size:0.78rem; color:#c00000; font-weight:700;">（可手動調整）</span>
             <a href="https://www.land.ntpc.gov.tw/cl.aspx?n=10935" target="_blank" rel="noopener noreferrer" style="font-size:0.86rem; color:#0b4a9f; font-weight:800; text-decoration:underline; margin-left:auto;">查新北最新現值 ↗</a>
           </div>
           <ul class="note-bullet-list">
-            <li>持分土地面積：${landTotalM2} ㎡ × (${shareNum} / ${shareDen}) ＝ ${myLandM2.toFixed(4)} ㎡（約 ${myLandPing.toFixed(3)} 坪）</li>
-            <li>本次公告現值總額：${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${myLandM2.toFixed(4)} ㎡ ＝ ${Math.round(totalCurrentVal).toLocaleString()} 元</li>
-            <li>CPI 調整後前次現值 (b)：前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× CPI ${cpiPct}% × ${myLandM2.toFixed(4)} ㎡ ＝ ${Math.round(adjustedPrevValB).toLocaleString()} 元</li>
+            <li>持分土地面積：${landTotalM2} ㎡ × (${effectiveShareNum} / ${effectiveShareDen}) ＝ ${landMyM2.toFixed(4)} ㎡（約 ${landMyPing.toFixed(3)} 坪）</li>
+            <li>本次公告現值總額：${effectiveCurrentUnitVal.toLocaleString()} 元/㎡ × ${landMyM2.toFixed(4)} ㎡ ＝ ${Math.round(totalCurrentVal).toLocaleString()} 元</li>
+            <li>CPI 調整後前次現值 (b)：前次 ${String(prevYear).padStart(3,'0')}年${String(prevMonth).padStart(2,'0')}月（${prevUnitVal.toLocaleString()} 元/㎡）× CPI ${cpiPct}% × ${landMyM2.toFixed(4)} ㎡ ＝ ${Math.round(adjustedPrevValB).toLocaleString()} 元</li>
             <li>土地漲價總數額 (a)：${Math.round(totalCurrentVal).toLocaleString()} − ${Math.round(adjustedPrevValB).toLocaleString()} ＝ ${Math.round(incrementA).toLocaleString()} 元（漲價倍數：${multiple.toFixed(2)} 倍）</li>
             <li>稅率與持有年資評判：${bracketName}；${reductionLabel}，實際適用一般稅率 ${(effectiveRate * 100).toFixed(1)}%</li>
             <li>自用住宅算式（10%）：漲價總數額 ${Math.round(incrementA).toLocaleString()} 元 × 10% ＝ ${selfUseTax.toLocaleString()} 元</li>
@@ -1494,7 +1564,7 @@
               <div class="lvit-col-item">自用住宅（10%）：<strong>${selfUseTax.toLocaleString()} 元（約 ${selfWan} 萬）</strong></div>
               <div class="lvit-col-item">一般用地（累進）：<strong>${generalTax.toLocaleString()} 元（約 ${genWan} 萬）</strong></div>
             </div>
-            ${incrementA <= 0 ? '<div style="margin-top:6px; font-size:0.86rem; font-weight:700; color:#07377a;">※ 說明：前次移轉現值經 CPI 物價指數調整後（b）大於或等於本次公告現值總額，土地漲價總數額為 0，故預估土增稅為 0 元（若該地號最新公告現值更高，可於上方輸入框調整試算）。</div>' : ''}
+            ${incrementA <= 0 ? '<div style="margin-top:6px; font-size:0.86rem; font-weight:700; color:#07377a;">※ 說明：前次移轉現值經 CPI 物價指數調整後（b）大於或等於本次公告現值總額，土地漲價總數額為 0，故預估土增稅為 0 元（若該地號最新公告現值更高，可於上方黃底紅字框調整試算）。</div>' : ''}
           </div>
           ${bottomOldNoteHtml}
         `;
@@ -1534,11 +1604,10 @@
 
       let sumTaxValStr = currentRocYear > 115 ? '年度基準待更新' : '資料不足';
       let sumTaxSubStr = currentRocYear > 115 ? '內建 CPI／公告地價指數僅至民國115年，已停止試算以避免誤算' : '請確認土地現值與前次移轉資料';
-      if (currentRocYear <= 115 && landTotalM2 > 0 && shareNum > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
-        const myLandM2 = landTotalM2 * (shareNum / shareDen);
+      if (currentRocYear <= 115 && landTotalM2 > 0 && landMyM2 > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
         const cpiPct = lookupCPI(prevYear, prevMonth);
-        const totalCurrentVal = effectiveCurrentUnitVal * myLandM2;
-        const adjustedPrevValB = prevUnitVal * (cpiPct / 100) * myLandM2;
+        const totalCurrentVal = effectiveCurrentUnitVal * landMyM2;
+        const adjustedPrevValB = prevUnitVal * (cpiPct / 100) * landMyM2;
         const incrementA = Math.max(0, totalCurrentVal - adjustedPrevValB);
         const selfUseTax = Math.round(incrementA * 0.10);
         const holdingYears = Math.max(0, (sellRocYear - prevYear) + ((sellRocMonth - prevMonth) / 12));
@@ -1707,7 +1776,6 @@
       for (const file of files) {
         selectedFiles.push(file);
       }
-      // Pre-sort selectedFiles by filename hint so chips also look tidy
       selectedFiles.sort((a, b) => guessDocRankFromFilename(a.name) - guessDocRankFromFilename(b.name));
       renderFileList();
     }
@@ -1776,7 +1844,6 @@
             const ctx = canvas.getContext('2d');
             await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-            // Extract exact vector text bounding boxes from PDF so highlights & leader lines lock onto exact coordinates!
             const textContent = await page.getTextContent();
             const textItems = [];
             (textContent.items || []).forEach(it => {
@@ -1874,9 +1941,12 @@
   * 舉例：民國 074 年 ＝ 西元 1985 年（今年西元 2026 年 ＝ 民國 115 年，屋齡 ＝ 115 − 74 ＝ 41 年，絕不是 51.7 年！）。
   * 舉例：民國 070 年 ＝ 西元 1981 年（今年民國 115 年，屋齡 ＝ 115 − 70 ＝ 45 年，絕不是 54 年！）。
   * 舉例：民國 071 年 ＝ 西元 1982 年。
-- 請務必正確萃取出 \`building_complete_roc_year\`（例如民國074年07月23日 $
-ightarrow$ \`74\`、\`7\`；民國070年12月23日 $
-ightarrow$ \`70\`、\`12\`），系統會以最新民國年自動精算準確屋齡！
+- 請務必正確萃取出 \`building_complete_roc_year\`（例如民國074年07月23日 -> \`74\`、\`7\`；民國070年12月23日 -> \`70\`、\`12\`），系統會以最新民國年自動精算準確屋齡！
+
+【土地標示簿面積與持分精準帶入規則（最高優先）】
+- 在「土地標示簿」或「土地謄本標示部／所有權部」中，尋找每個地號旁邊「面積」欄位緊鄰的「多少多少平方公尺」數字（例如 \`187.13平方公尺\`、\`92.45 平方公尺\`），將純數值（不含單位與逗號）填入 \`excel_sheet.lands[i].m2\`（依地號順序填入地號1、地號2、地號3），並把該地號名稱／標示填入 \`note\`（例如 \`0123-0000地號\`）。
+- 同時從所有權部該地號的「權利範圍」讀取「持分分母」與「持分分子」（例如 \`10000分之125\` -> \`denominator: 10000, numerator: 125\`；若為全部 \`1分之1\` -> \`denominator: 1, numerator: 1\`）。
+- 並將第一筆或主要地號面積、持分分母、持分分子同步填入 \`numeric.land_total_m2\`、\`numeric.land_share_denominator\`、\`numeric.land_share_numerator\`，確保「謄本數據」與「土地增值稅精算」完全同步。
 
 【規則一：文件類別分類（page_classifications）】
 為每張圖片指定 \`doc_type\`（系統會自動依 ①建物謄本 → ②土地謄本 排列）：
@@ -1888,32 +1958,19 @@ ightarrow$ \`70\`、\`12\`），系統會以最新民國年自動精算準確屋
 
 【規則三：每一列換算都要完整標註，絕不漏列（overlays & existing_highlights）】
 請逐列檢查以下所有欄位，**即使上下兩列數字相同（例如「總面積 87.84平方公尺」與「層次面積 87.84平方公尺」），兩列都要各自標註，不可漏掉任何一列**：
-1. 建物【總面積】平方公尺 $
-ightarrow$ 標註 \`（約 xx.xx 坪）\`
-2. 建物【層次面積】平方公尺 $
-ightarrow$ 標註 \`（約 xx.xx 坪）\`
-3. 建物【附屬建物面積】平方公尺 $
-ightarrow$ 標註 \`（約 xx.xx 坪）\`
-4. 建物【共有部分面積】平方公尺 $
-ightarrow$ 標註 \`（總計約 xx.xx 坪）\` 或 \`（持分約 xx.xx 坪）\`
-5. 建物【建築完成日期】$
-ightarrow$ 標註 \`（屋齡約 xx.x 年）\`（並設 \`"kind": "building_age"\`）
-6. 建物【權利範圍】$
-ightarrow$ 標註 \`（總計約 xx.xx 坪）\`
-7. 他項權利部【擔保債權總金額】（僅銀行／農會／信用合作社且近20年買賣）$
-ightarrow$ 標註 \`（預估貸款 xx 萬，貸七八成推估總價 xx 萬～xx 萬）\`
-8. 土地【面積】平方公尺 $
-ightarrow$ 標註 \`（土地總面積約 xx.xx 坪）\`
-9. 土地【公告土地現值】元/平方公尺 $
-ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
-10. 土地【公告地價】元/平方公尺 $
-ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
-11. 土地【權利範圍】$
-ightarrow$ 標註 \`（持分土地約 xx.xx 坪）\`
-12. 土地【當期申報地價】元/平方公尺 $
-ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
-13. 土地【前次移轉現值或原規定地價】元/平方公尺 $
-ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
+1. 建物【總面積】平方公尺 -> 標註 \`（約 xx.xx 坪）\`
+2. 建物【層次面積】平方公尺 -> 標註 \`（約 xx.xx 坪）\`
+3. 建物【附屬建物面積】平方公尺 -> 標註 \`（約 xx.xx 坪）\`
+4. 建物【共有部分面積】平方公尺 -> 標註 \`（總計約 xx.xx 坪）\` 或 \`（持分約 xx.xx 坪）\`
+5. 建物【建築完成日期】 -> 標註 \`（屋齡約 xx.x 年）\`（並設 \`"kind": "building_age"\`）
+6. 建物【權利範圍】 -> 標註 \`（總計約 xx.xx 坪）\`
+7. 他項權利部【擔保債權總金額】（僅銀行／農會／信用合作社且近20年買賣） -> 標註 \`（預估貸款 xx 萬，貸七八成推估總價 xx 萬～xx 萬）\`
+8. 土地【面積】平方公尺 -> 標註 \`（土地總面積約 xx.xx 坪）\`
+9. 土地【公告土地現值】元/平方公尺 -> 標註 \`（約 xx.xx 萬/坪）\`
+10. 土地【公告地價】元/平方公尺 -> 標註 \`（約 xx.xx 萬/坪）\`
+11. 土地【權利範圍】 -> 標註 \`（持分土地約 xx.xx 坪）\`
+12. 土地【當期申報地價】元/平方公尺 -> 標註 \`（約 xx.xx 萬/坪）\`
+13. 土地【前次移轉現值或原規定地價】元/平方公尺 -> 標註 \`（約 xx.xx 萬/坪）\`
 - 若原圖上**已經有**印出該項換算（例如 \`(約 21.48 坪)\`），就放入 \`existing_highlights\`（框出該括號幾坪，**不要框到平方公尺**）；若原圖上**沒有**，就放入 \`overlays\`，且 \`is_warning\` 一律設為 \`false\`（統一使用深藍粗體＋黃色螢光）。
 
 【坪數計算欄位定義（最高優先：保守核算，禁止自行補面積）】
@@ -1997,15 +2054,7 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       { "m2": 187.13, "denominator": 5, "numerator": 1, "note": "地號" }
     ]
   },
-  "structured_notes": [
-    {
-      "heading": "📋 謄本重點摘要",
-      "inline_flow": false,
-      "bullets": [
-        "僅列 3～4 點核心重點（每點精簡扼要、20字內、不寫冗長說明、不使用粗體）"
-      ]
-    }
-  ]
+  "structured_notes": []
 }`;
 
         const modelsToTry = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
@@ -2099,7 +2148,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       }
     }
 
-    // Check if there is actual dark ink (text/characters) inside a box; prevents highlighting blank whitespace!
     function hasActualInkInside(imgData, imgW, imgH, rx, ry, rw, rh) {
       const x0 = Math.max(0, Math.floor(rx));
       const y0 = Math.max(0, Math.floor(ry));
@@ -2121,7 +2169,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       return false;
     }
 
-    // Check if placing new overlay text at (rx, ry, rw, rh) would collide with existing original text/borders
     function hasOriginalInkCollision(imgData, imgW, imgH, rx, ry, rw, rh) {
       const x0 = Math.max(0, Math.floor(rx));
       const y0 = Math.max(0, Math.floor(ry));
@@ -2143,7 +2190,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       return (darkCount / totalSampled) > 0.006;
     }
 
-    // Snap vertical bounds tightly to text ink on that row without stretching horizontally or hitting blank space
     function snapHighlightToInk(imgData, imgW, imgH, x0, y0, x1, y1) {
       const sx0 = Math.max(0, Math.floor(x0));
       const sx1 = Math.min(imgW - 1, Math.ceil(x1));
@@ -2185,13 +2231,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       };
     }
 
-    // Helper: Check if a candidate rectangle on the original image contains dark ink (text/lines)
-    function regionHasInk(imgData, imgW, imgH, rx, ry, rw, rh) {
-      return hasOriginalInkCollision(imgData, imgW, imgH, rx, ry, rw, rh);
-    }
-
-    // Sort pages strictly in user's required order:
-    // 1. 建物謄本 -> 2. 土地謄本
     function getSortedPagesWithTypes(result) {
       const classList = Array.isArray(result.page_classifications) ? result.page_classifications : [];
       const typeByOrigIndex = {};
@@ -2225,7 +2264,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       return enriched;
     }
 
-    // Find exact anchor point (right edge of target text on that row) using PDF vector textItems if available
     function resolveExactAnchor(pg, origImgData, targetText, approxAnchorX, approxAnchorY) {
       const origW = pg.width;
       const origH = pg.height;
@@ -2256,7 +2294,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       return { x: approxAnchorX, y: approxAnchorY };
     }
 
-    // Find exact bounding box for existing_highlights; strictly prevents highlighting blank areas or `(平方公尺)`
     function resolveExistingHighlightBox(pg, origImgData, hl) {
       const origW = pg.width;
       const origH = pg.height;
@@ -2321,8 +2358,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       let adjX0 = x0;
       let adjX1 = x1;
       const tStr = String(hl.target_text || '');
-      // If target covers both `平方公尺` and `坪` (e.g. `71.00平方公尺 (21.477坪)` or `18平方公尺，5.444坪`),
-      // shift left edge past `平方公尺` so highlight lands specifically on the `坪` portion, NOT `平方公尺`!
       if (tStr.includes('平方公尺') && (tStr.includes('坪') || tStr.includes('萬'))) {
         adjX0 = x0 + (x1 - x0) * 0.50;
       } else if (tStr.includes('平方公尺') && !tStr.includes('坪')) {
@@ -2331,7 +2366,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
 
       const snapped = snapHighlightToInk(origImgData, origW, origH, adjX0, y0, adjX1, y1);
       if (!snapped) return null;
-      // Slightly trim horizontal padding so highlight hugs the `坪` characters cleanly without bleeding into adjacent text/spaces
       const trimW = Math.max(12, Math.round(snapped.w * 0.86));
       const shiftX = Math.round((snapped.w - trimW) * 0.35);
       snapped.x = Math.min(origW - trimW - 1, snapped.x + shiftX);
@@ -2339,7 +2373,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       return snapped;
     }
 
-    // Find a non-overlapping, ink-free spot right next to (exactAnchor.x, exactAnchor.y)
     function findSmartNonOverlappingSpot(origImgData, origW, origH, exactAnchor, prefX, boxW, boxH, placedTextRects) {
       const startX = Math.max(12, Math.min(origW - boxW - 10, Math.max(prefX || 0, exactAnchor.x + 8)));
       const baseTop = Math.max(8, Math.min(origH - boxH - 8, exactAnchor.y - boxH / 2));
@@ -2416,7 +2449,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         const origH = pg.height;
         const pageOverlays = overlays.filter(o => Number(o.page_index) === origPageIdx);
 
-        // Keep canvas at 100% original width & height — NEVER shrink the page!
         const canvas = document.createElement('canvas');
         canvas.width = origW;
         canvas.height = origH;
@@ -2429,7 +2461,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
 
         const origImgData = ctx.getImageData(0, 0, origW, origH);
 
-        // 1. Apply Yellow Highlighter (`multiply` blend mode) ONLY over target 坪數 / 屋齡 / 預估總價 / 幾萬一坪
         const pageHighlights = existingHighlights.filter(h => Number(h.page_index) === origPageIdx);
         const resolvedBoxes = [];
         pageHighlights.forEach(hl => {
@@ -2474,10 +2505,7 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
           ctx.restore();
         }
 
-        // 2. Draw deep-blue bold yellow-highlighted annotations directly in natural blank spaces on the page
         const baseFontSize = Math.max(16, Math.round(origW * 0.0155));
-        const padX = Math.round(baseFontSize * 0.42);
-        const padY = Math.round(baseFontSize * 0.25);
         const lineHeight = Math.round(baseFontSize * 1.26);
 
         ctx.font = `900 ${baseFontSize}px "PingFang TC", "Microsoft JhengHei", sans-serif`;
@@ -2586,19 +2614,15 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       ctx.closePath();
     }
 
-    // Render all extra calculation formulas, LVIT breakdown, loan rules, and structured notes cleanly in the bottom whitespace area
     function renderBottomNotes(result, calc) {
       const container = document.getElementById('bottomDynamicNotes');
       container.innerHTML = '';
 
-      // 1. Loan calculation rule card (with 20-year purchase check)
       const loanCard = document.createElement('div');
       loanCard.className = 'note-card';
       loanCard.innerHTML = calc.loanCardHtml;
       container.appendChild(loanCard);
 
-
-      // 3. LVIT detailed calculation breakdown + single-header 2-column highlight box
       if (calc.lvitHtml) {
         const taxCard = document.createElement('div');
         taxCard.className = 'note-card';
@@ -2606,14 +2630,17 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         container.appendChild(taxCard);
       }
 
-      // 4. Structured Supplementary Notes:
-      //    - Simple conversions (坪數換算 / 建物屋齡 / 地價單價) use compact inline flow (`white-space: nowrap` per item so phrases never wrap awkwardly mid-sentence!)
-      //    - Detailed transcript analysis & risk checks use clean bullet lists
       const structNotes = Array.isArray(result.structured_notes) ? result.structured_notes : [];
       structNotes.forEach(sec => {
         if (!sec || (!sec.heading && (!sec.bullets || sec.bullets.length === 0))) return;
         const rawHeading = String(sec.heading || '');
-        if (rawHeading.includes('財務') || rawHeading.includes('貸款') || rawHeading.includes('坪數換算')) return;
+        if (
+          rawHeading.includes('財務') ||
+          rawHeading.includes('貸款') ||
+          rawHeading.includes('坪數換算') ||
+          rawHeading.includes('謄本重點摘要') ||
+          rawHeading.includes('重點摘要')
+        ) return;
         const card = document.createElement('div');
         card.className = 'note-card';
         let inner = '';
@@ -2645,25 +2672,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         container.appendChild(card);
       });
 
-      // Fallback if older `bottom_notes` string array was returned
-      const legacyNotes = Array.isArray(result.bottom_notes) ? result.bottom_notes : [];
-      if (structNotes.length === 0 && legacyNotes.length > 0) {
-        const card = document.createElement('div');
-        card.className = 'note-card';
-        let inner = `<div class="note-card-heading">📝 補充試算與圖面判讀說明</div><ul class="note-bullet-list">`;
-        legacyNotes.forEach(n => {
-          if (!n) return;
-          const parts = String(n).split(/[；;。]/).map(s => s.trim()).filter(Boolean);
-          parts.forEach(p => {
-            inner += `<li>${escapeHtml(p)}</li>`;
-          });
-        });
-        inner += '</ul>';
-        card.innerHTML = inner;
-        container.appendChild(card);
-      }
-
-      // 5. Render compact 4-card summary & risk box below the bottom notes
       const sumBox = document.getElementById('summaryBelowBox');
       if (sumBox && calc.summaryCardData) {
         const s = calc.summaryCardData;
@@ -2685,7 +2693,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
         sumBox.style.display = 'block';
       }
     }
-
 
     function getExNum(id) {
       const n = parseFloat(document.getElementById(id)?.value);
@@ -2764,21 +2771,6 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
       recalcExactExcel(prefix);
     }
 
-    function loadSampleExactExcel(prefix = 'ex') {
-      document.getElementById(`${prefix}_layer1_m2`).value = 59;
-      document.getElementById(`${prefix}_layer2_m2`).value = 12;
-      document.getElementById(`${prefix}_sub1_m2`).value = 0;
-      document.getElementById(`${prefix}_sub2_m2`).value = 0;
-      document.getElementById(`${prefix}_sub3_m2`).value = 0;
-      document.getElementById(`${prefix}_pub1_m2`).value = 0;
-      document.getElementById(`${prefix}_pub1_den`).value = 0;
-      document.getElementById(`${prefix}_pub1_num`).value = 0;
-      document.getElementById(`${prefix}_land1_m2`).value = 90;
-      document.getElementById(`${prefix}_land1_den`).value = 5;
-      document.getElementById(`${prefix}_land1_num`).value = 1;
-      recalcExactExcel(prefix);
-    }
-
     function openManualExcelTable() {
       const rep = document.getElementById('reportArea');
       if (rep) rep.style.display = 'block';
@@ -2794,56 +2786,59 @@ ightarrow$ 標註 \`（約 xx.xx 萬/坪）\`
 
       const layers = Array.isArray(ex.layers) && ex.layers.length > 0 ? ex.layers : [];
       if (layers.length > 0) {
-        if (layers[0]) { document.getElementById('ex_layer1_m2').value = layers[0].m2 || 0; if (layers[0].note) document.getElementById('ex_layer1_note').textContent = layers[0].note; }
-        if (layers[1]) { document.getElementById('ex_layer2_m2').value = layers[1].m2 || 0; if (layers[1].note) document.getElementById('ex_layer2_note').textContent = layers[1].note; }
+        if (layers[0]) { document.getElementById('ex_layer1_m2').value = parseCleanNumber(layers[0].m2) || 0; if (layers[0].note) document.getElementById('ex_layer1_note').textContent = layers[0].note; }
+        if (layers[1]) { document.getElementById('ex_layer2_m2').value = parseCleanNumber(layers[1].m2) || 0; if (layers[1].note) document.getElementById('ex_layer2_note').textContent = layers[1].note; }
       } else {
-        const baseM2 = Number(num.layer_area_m2) || Number(num.main_area_m2) || Number(num.building_area_m2) || 0;
+        const baseM2 = parseCleanNumber(num.layer_area_m2) || parseCleanNumber(num.main_area_m2) || parseCleanNumber(num.building_area_m2) || 0;
         document.getElementById('ex_layer1_m2').value = baseM2;
       }
 
       const subs = Array.isArray(ex.sub_buildings) && ex.sub_buildings.length > 0 ? ex.sub_buildings : [];
       if (subs.length > 0) {
         subs.slice(0, 3).forEach((s, idx) => {
-          document.getElementById(`ex_sub${idx+1}_m2`).value = s.m2 || 0;
+          document.getElementById(`ex_sub${idx+1}_m2`).value = parseCleanNumber(s.m2) || 0;
           if (s.note) document.getElementById(`ex_sub${idx+1}_note`).textContent = s.note;
         });
-      } else if (Number(num.sub_area_m2) > 0) {
-        document.getElementById('ex_sub1_m2').value = Number(num.sub_area_m2);
+      } else if (parseCleanNumber(num.sub_area_m2) > 0) {
+        document.getElementById('ex_sub1_m2').value = parseCleanNumber(num.sub_area_m2);
       }
 
       const pubs = Array.isArray(ex.public_parts) && ex.public_parts.length > 0 ? ex.public_parts : [];
       if (pubs.length > 0) {
         pubs.slice(0, 4).forEach((p, idx) => {
-          document.getElementById(`ex_pub${idx+1}_m2`).value = p.m2 || 0;
-          document.getElementById(`ex_pub${idx+1}_den`).value = p.denominator || 0;
-          document.getElementById(`ex_pub${idx+1}_num`).value = p.numerator || 0;
+          document.getElementById(`ex_pub${idx+1}_m2`).value = parseCleanNumber(p.m2) || 0;
+          document.getElementById(`ex_pub${idx+1}_den`).value = parseCleanNumber(p.denominator) || 0;
+          document.getElementById(`ex_pub${idx+1}_num`).value = parseCleanNumber(p.numerator) || 0;
           if (p.note) document.getElementById(`ex_pub${idx+1}_note`).textContent = p.note;
         });
-      } else if (Number(num.common_area_m2) > 0) {
-        document.getElementById('ex_pub1_m2').value = Number(num.common_area_m2);
+      } else if (parseCleanNumber(num.common_area_m2) > 0) {
+        document.getElementById('ex_pub1_m2').value = parseCleanNumber(num.common_area_m2);
         document.getElementById('ex_pub1_den').value = 1;
         document.getElementById('ex_pub1_num').value = 1;
       }
 
-      if (ex.parking && Number(ex.parking.m2) > 0) {
-        document.getElementById('ex_car1_m2').value = ex.parking.m2 || 0;
-        document.getElementById('ex_car1_den').value = ex.parking.denominator || 0;
-        document.getElementById('ex_car1_num').value = ex.parking.numerator || 0;
+      if (ex.parking && parseCleanNumber(ex.parking.m2) > 0) {
+        document.getElementById('ex_car1_m2').value = parseCleanNumber(ex.parking.m2) || 0;
+        document.getElementById('ex_car1_den').value = parseCleanNumber(ex.parking.denominator) || 0;
+        document.getElementById('ex_car1_num').value = parseCleanNumber(ex.parking.numerator) || 0;
         if (ex.parking.note) document.getElementById('ex_car1_note').textContent = ex.parking.note;
       }
 
       const lands = Array.isArray(ex.lands) && ex.lands.length > 0 ? ex.lands : [];
       if (lands.length > 0) {
         lands.slice(0, 3).forEach((l, idx) => {
-          document.getElementById(`ex_land${idx+1}_m2`).value = l.m2 || 0;
-          document.getElementById(`ex_land${idx+1}_den`).value = l.denominator || 0;
-          document.getElementById(`ex_land${idx+1}_num`).value = l.numerator || 0;
+          const lm2 = parseCleanNumber(l.m2) || (idx === 0 ? parseCleanNumber(num.land_total_m2) : 0);
+          const lden = parseCleanNumber(l.denominator) || (idx === 0 ? (parseCleanNumber(num.land_share_denominator) || 1) : 0);
+          const lnum = parseCleanNumber(l.numerator) || (idx === 0 ? (parseCleanNumber(num.land_share_numerator) || 1) : 0);
+          document.getElementById(`ex_land${idx+1}_m2`).value = lm2;
+          document.getElementById(`ex_land${idx+1}_den`).value = lden;
+          document.getElementById(`ex_land${idx+1}_num`).value = lnum;
           if (l.note) document.getElementById(`ex_land${idx+1}_note`).textContent = l.note;
         });
-      } else if (Number(num.land_total_m2) > 0) {
-        document.getElementById('ex_land1_m2').value = Number(num.land_total_m2);
-        document.getElementById('ex_land1_den').value = Number(num.land_share_denominator) || 1;
-        document.getElementById('ex_land1_num').value = Number(num.land_share_numerator) || 1;
+      } else if (parseCleanNumber(num.land_total_m2) > 0) {
+        document.getElementById('ex_land1_m2').value = parseCleanNumber(num.land_total_m2);
+        document.getElementById('ex_land1_den').value = parseCleanNumber(num.land_share_denominator) || 1;
+        document.getElementById('ex_land1_num').value = parseCleanNumber(num.land_share_numerator) || 1;
       }
 
       recalcExactExcel('ex');

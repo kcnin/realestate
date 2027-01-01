@@ -804,13 +804,13 @@
         <p>支援電傳、謄本解析(PDF,JPG適用)</p>
       </div>
       <div class="year-badge" id="yearBadge">
-        2026 版本（隔年請更新）
+        2027 版本（隔年請更新）
       </div>
     </div>
 
     <!-- Auto Year Expiration Alert (Triggers in 2027+) -->
     <div class="year-banner" id="yearExpiredBanner">
-      ⚠ 年度更新提醒：目前系統日期已進入 <span id="currentSystemYearText"></span> 年！本系統每年皆可使用，目前內建為 <strong>2026 版本</strong>基準；每年 1 月公告現值與 CPI 基期調整後，更新最新年度基準即可繼續精算土增稅。
+      ⚠ 年度更新提醒：目前系統日期已進入 <span id="currentSystemYearText"></span> 年！本系統每年皆可使用，目前內建為 <strong>2027 版本</strong>基準；每年 1 月公告現值與 CPI 基期調整後，更新最新年度基準即可繼續精算土增稅。
     </div>
 
     <!-- Control & Upload Panel -->
@@ -1126,7 +1126,7 @@
 
         <div id="bottomDynamicNotes"></div>
         <div class="note-card muted-note" style="border:1px solid #e2e8f0; border-left:4px solid #94a3b8; border-radius:8px;">
-          ※ 本系統每年皆可使用（目前為 2026 版本），由 JavaScript 精算引擎依據台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動試算土增稅；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
+          ※ 本系統每年皆可使用（目前為 2027 版本），由 JavaScript 精算引擎依據台灣主計總處消費者物價指數（CPI）及《土地稅法》第 33 條公式自動試算土增稅；實際稅額與權利狀態仍以地政事務所與稅捐稽徵處核發為準。
         </div>
       </div>
 
@@ -1172,7 +1172,7 @@
       90: 137.0, 91: 137.3, 92: 137.7, 93: 135.5, 94: 132.4, 95: 131.6, 96: 129.3,
       97: 124.9, 98: 126.0, 99: 124.8, 100: 123.1, 101: 120.7, 102: 119.8, 103: 118.4,
       104: 118.8, 105: 117.1, 106: 116.4, 107: 114.8, 108: 114.2, 109: 114.5, 110: 112.3,
-      111: 107.8, 112: 105.0, 113: 102.8, 114: 101.0, 115: 100.0
+      111: 107.8, 112: 105.0, 113: 102.8, 114: 101.0, 115: 100.0, 116: 100.0
     };
 
     const CPI_EXACT_YM = {
@@ -1189,7 +1189,7 @@
       if (CPI_EXACT_YM[key1]) return CPI_EXACT_YM[key1];
       if (CPI_EXACT_YM[key2]) return CPI_EXACT_YM[key2];
       if (CPI_BY_YEAR[rocYear]) return CPI_BY_YEAR[rocYear];
-      if (rocYear > 115) return 100.0;
+      if (rocYear > 116) return 100.0;
       return 1020.0;
     }
 
@@ -1198,10 +1198,11 @@
       100: 65.8, 101: 71.5, 102: 78.2, 103: 85.6, 104: 91.8,
       105: 94.5, 106: 92.8, 107: 91.5, 108: 91.6, 109: 92.2,
       110: 91.0, 111: 93.2, 112: 94.8, 113: 95.5, 114: 96.8,
-      115: 100.0
+      115: 100.0,
+      116: 102.75
     };
 
-    function estimateCurrentYearLandValue(oldValPerM2, oldRocYear, targetRocYear = 115) {
+    function estimateCurrentYearLandValue(oldValPerM2, oldRocYear, targetRocYear = 116) {
       if (!oldValPerM2 || oldValPerM2 <= 0) return { val: 0, pct: 0 };
       if (!oldRocYear || oldRocYear >= targetRocYear) return { val: oldValPerM2, pct: 0 };
       const oldIdx = LAND_ASSESSED_INDEX[oldRocYear] || 96.8;
@@ -1370,7 +1371,7 @@
       currentParsedRaw = raw;
       const num = raw.numeric || {};
       const nowDate = new Date();
-      const currentRocYear = Math.max(115, nowDate.getFullYear() - 1911);
+      const currentRocYear = Math.max(116, nowDate.getFullYear() - 1911);
       const currentRocMonth = nowDate.getMonth() + 1;
 
       // 0. 建物屋齡精算
@@ -1483,7 +1484,7 @@
       let lvitOverlayShort = '';
       let foolproofLandNote = '';
 
-      if (currentRocYear <= 115 && landTotalM2 > 0 && landMyM2 > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
+      if (currentRocYear <= 116 && landTotalM2 > 0 && landMyM2 > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
         const cpiPct = lookupCPI(prevYear, prevMonth);
 
         const totalCurrentVal = effectiveCurrentUnitVal * landMyM2;
@@ -1570,8 +1571,8 @@
         `;
       }
 
-      if (currentRocYear > 115) {
-        lvitHtml = '<div class="note-card-heading">⚠ 土地增值稅年度基準待更新</div><p>目前系統內建基準僅到民國115年（2026年）。為避免使用過期 CPI／公告地價指數產生錯誤稅額，已暫停土增稅試算；請更新年度指數後再計算。</p>';
+      if (currentRocYear > 116) {
+        lvitHtml = '<div class="note-card-heading">⚠ 土地增值稅年度基準待更新</div><p>目前系統內建基準僅到民國116年（2027年）。為避免使用過期 CPI／公告地價指數產生錯誤稅額，已暫停土增稅試算；請更新年度指數後再計算。</p>';
       }
 
       const totalPingStr = totalPing > 0 ? `${totalPing.toFixed(3)} 坪` : '--';
@@ -1602,9 +1603,9 @@
         sumPriceSubStr = `僅有民間／私人借貸設定，不適用銀行房貸成數回推`;
       }
 
-      let sumTaxValStr = currentRocYear > 115 ? '年度基準待更新' : '資料不足';
-      let sumTaxSubStr = currentRocYear > 115 ? '內建 CPI／公告地價指數僅至民國115年，已停止試算以避免誤算' : '請確認土地現值與前次移轉資料';
-      if (currentRocYear <= 115 && landTotalM2 > 0 && landMyM2 > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
+      let sumTaxValStr = currentRocYear > 116 ? '年度基準待更新' : '資料不足';
+      let sumTaxSubStr = currentRocYear > 116 ? '內建 CPI／公告地價指數僅至民國116年，已停止試算以避免誤算' : '請確認土地現值與前次移轉資料';
+      if (currentRocYear <= 116 && landTotalM2 > 0 && landMyM2 > 0 && effectiveCurrentUnitVal > 0 && prevUnitVal > 0 && prevYear > 0) {
         const cpiPct = lookupCPI(prevYear, prevMonth);
         const totalCurrentVal = effectiveCurrentUnitVal * landMyM2;
         const adjustedPrevValB = prevUnitVal * (cpiPct / 100) * landMyM2;
@@ -1664,7 +1665,7 @@
       renderBottomNotes(currentParsedRaw, calc);
     }
 
-    const SYSTEM_CPI_YEAR = 2026;
+    const SYSTEM_CPI_YEAR = 2027;
 
     function getCleanApiKey() {
       const inputEl = document.getElementById('apiKeyInput');
@@ -1723,7 +1724,7 @@
         const badge = document.getElementById('yearBadge');
         badge.style.background = '#dc2626';
         badge.style.borderColor = '#fecaca';
-        badge.textContent = `⚠ 2026 版本提醒：目前已進入 ${nowYear} 年，建議更新最新年度 CPI 基準`;
+        badge.textContent = `⚠ 2027 版本提醒：目前已進入 ${nowYear} 年，建議更新最新年度 CPI 基準`;
 
         document.getElementById('currentSystemYearText').textContent = `${nowYear}（民國 ${nowYear - 1911}）`;
         document.getElementById('yearExpiredBanner').style.display = 'block';
@@ -1938,8 +1939,8 @@
 
 【最重要紀年規則：謄本全部都是「民國年」，絕對不是西元年！】
 - 台灣地政謄本上出現的所有年份一律為**中華民國紀年（民國年 ＋ 1911 ＝ 西元年）**：
-  * 舉例：民國 074 年 ＝ 西元 1985 年（今年西元 2026 年 ＝ 民國 115 年，屋齡 ＝ 115 − 74 ＝ 41 年，絕不是 51.7 年！）。
-  * 舉例：民國 070 年 ＝ 西元 1981 年（今年民國 115 年，屋齡 ＝ 115 − 70 ＝ 45 年，絕不是 54 年！）。
+  * 舉例：民國 074 年 ＝ 西元 1985 年（今年西元 2027 年 ＝ 民國 116 年，屋齡 ＝ 116 − 74 ＝ 42 年，絕不是 51.7 年！）。
+  * 舉例：民國 070 年 ＝ 西元 1981 年（今年民國 116 年，屋齡 ＝ 116 − 70 ＝ 46 年，絕不是 54 年！）。
   * 舉例：民國 071 年 ＝ 西元 1982 年。
 - 請務必正確萃取出 \`building_complete_roc_year\`（例如民國074年07月23日 -> \`74\`、\`7\`；民國070年12月23日 -> \`70\`、\`12\`），系統會以最新民國年自動精算準確屋齡！
 
@@ -2018,12 +2019,12 @@
     "land_share_numerator": 1,
     "land_share_denominator": 5,
     "land_current_value_per_m2": 105000,
-    "land_current_roc_year": 115,
+    "land_current_roc_year": 116,
     "land_prev_value_per_m2": 45000,
     "land_prev_roc_year": 100,
     "land_prev_roc_month": 10,
-    "query_roc_year": 115,
-    "query_roc_month": 12
+    "query_roc_year": 116,
+    "query_roc_month": 1
   },
   "existing_highlights": [],
   "overlays": [
@@ -2035,7 +2036,7 @@
       "anchor_y_percent": 310,
       "x_percent": 410,
       "y_percent": 310,
-      "text": "（屋齡約 41.4 年）",
+      "text": "（屋齡約 42.4 年）",
       "is_warning": false
     }
   ],
